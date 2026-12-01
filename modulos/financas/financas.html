@@ -20,6 +20,36 @@
       <div class="tab-row full-only">
         <button class="tab-btn active" data-v="geral" onclick="mudarAba('geral')">Visão geral</button>
         <button class="tab-btn" data-v="contas" onclick="mudarAba('contas')">Contas do mês</button>
+        <button class="btn-roxo ng-abrir" onclick="ngAbrir(true)">+ Inserir gastos</button>
+      </div>
+
+      <div class="ng-ok aba-oculta" id="ng-ok" role="status"></div>
+
+      <!-- Inserir gastos: uma ou várias linhas, ou colar uma lista -->
+      <div class="fin-card ng-painel full-only aba-oculta" id="novo-gasto">
+        <div class="ng-topo">
+          <div class="total-label">Inserir gastos</div>
+          <button class="ng-fechar" onclick="ngAbrir(false)" title="Fechar">✕</button>
+        </div>
+        <datalist id="ng-categorias"></datalist>
+        <div class="ng-cabecalho">
+          <span>Data</span><span>Descrição</span><span>Valor</span><span>Categoria</span><span>Método</span><span>Quem</span><span></span>
+        </div>
+        <div id="ng-linhas"></div>
+        <button class="ng-mais" onclick="ngAdicionarLinha()">+ outra linha</button>
+
+        <details class="ng-colar" id="ng-colar-box">
+          <summary>Colar uma lista</summary>
+          <p class="ng-dica">Um gasto por linha, separado por hífen: <code>22/11 - Gasolina - 200 - cartão da mãe</code>. Categoria e quem pagou são opcionais: <code>20/11 - Museu - 62,22 - débito - viagem - Beatriz</code>.</p>
+          <textarea id="ng-colar" class="edit-input" rows="5" placeholder="22/11 - Gasolina - 200 - cartão da mãe&#10;10/11 - mercado - 34,90 - V.A"></textarea>
+          <button class="btn-roxo" onclick="ngColar()">Ler lista</button>
+        </details>
+
+        <div class="ng-rodape">
+          <span class="ng-msg" id="ng-msg" role="status"></span>
+          <button class="btn-cancelar ng-btn" onclick="ngAbrir(false)">Cancelar</button>
+          <button class="btn-roxo ng-btn" id="ng-salvar" onclick="ngSalvar()">Salvar gasto</button>
+        </div>
       </div>
 
       <div id="view-contas" class="full-only aba-oculta">

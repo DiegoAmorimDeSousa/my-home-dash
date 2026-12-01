@@ -12,6 +12,7 @@ import { db, entrar, collection, query, orderBy, onSnapshot } from "../../../sha
 import { enviarAltura } from "./estado.js";
 import { renderTudo } from "./visao-geral.js";
 import { receberOrcamento, renderOrcamento } from "./orcamento/orcamento.js";
+import "./novos-gastos.js"; // botão "Inserir gastos" (registra os handlers do HTML)
 
 // ── abas ──
 window.mudarAba = function (aba) {
