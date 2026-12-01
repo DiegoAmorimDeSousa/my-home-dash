@@ -1,0 +1,235 @@
+// Painel da casa (index.html): relógio, clima, navegação entre abas e a tela
+// de Início — tarefas de hoje (marcáveis), boss, gastos do mês e futebol.
+// As outras abas abrem as páginas completas de cada módulo num iframe.
+import { db, entrar, collection, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
+import {
+  iniciarStore, onStoreChange, getOwners, getTasks, isTaskDone, setTaskDone,
+  dmgInfoFor, applyDamageToBoss, healBoss, processRollover, getBossState, todayStr,
+} from "../modulos/tarefas/js/store.js";
+import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
+import { CIDADE, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// ── RELÓGIO ─────────────────────────────────────────────────────────────────
+function relogio() {
+  const agora = new Date();
+  $("relogio").textContent = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  $("data").textContent = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+}
+relogio();
+setInterval(relogio, 1000);
+
+// ── CLIMA (Open-Meteo) ──────────────────────────────────────────────────────
+const CLIMA = [
+  [[0], "☀️", "Céu limpo"], [[1, 2], "🌤️", "Poucas nuvens"], [[3], "☁️", "Nublado"],
+  [[45, 48], "🌫️", "Neblina"], [[51, 53, 55, 56, 57], "🌦️", "Garoa"],
+  [[61, 63, 65, 66, 67, 80, 81, 82], "🌧️", "Chuva"], [[71, 73, 75, 77, 85, 86], "❄️", "Neve"],
+  [[95, 96, 99], "⛈️", "Tempestade"],
+];
+const climaDe = (cod) => CLIMA.find(([cods]) => cods.includes(cod)) || [[], "🌡️", ""];
+
+let coordenadas = null;
+async function atualizarClima() {
+  try {
+    if (!coordenadas) {
+      const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=${encodeURIComponent(CIDADE)}`).then((r) => r.json());
+      const lugar = g.results?.[0];
+      if (!lugar) throw new Error(`cidade não encontrada: ${CIDADE}`);
+      coordenadas = { lat: lugar.latitude, lon: lugar.longitude, nome: lugar.name };
+    }
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coordenadas.lat}&longitude=${coordenadas.lon}`
+      + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+      + "&timezone=auto&forecast_days=4";
+    const c = await fetch(url).then((r) => r.json());
+    const [, icone, texto] = climaDe(c.current.weather_code);
+    const d = c.daily;
+    const dias = d.time.slice(1, 4).map((dia, i) => {
+      const nome = new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+      return `<div class="clima-dia"><span>${nome}</span><span>${climaDe(d.weather_code[i + 1])[1]}</span><b>${Math.round(d.temperature_2m_max[i + 1])}°</b></div>`;
+    }).join("");
+    const chuva = d.precipitation_probability_max[0];
+    $("clima").innerHTML = `
+      <span class="clima-icone">${icone}</span>
+      <div><span class="clima-temp">${Math.round(c.current.temperature_2m)}°</span></div>
+      <div>${texto}<br>${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°${chuva >= 30 ? ` · chuva ${chuva}%` : ""}</div>
+      <div class="clima-dias">${dias}</div>`;
+  } catch (e) {
+    console.error("Clima:", e);
+    $("clima").textContent = "";
+  }
+}
+atualizarClima();
+setInterval(atualizarClima, 30 * 60 * 1000);
+
+// ── NAVEGAÇÃO ───────────────────────────────────────────────────────────────
+let vistaAtual = "inicio";
+window.irPara = function (vista) {
+  vistaAtual = vista;
+  document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("ativa", v.id === `vista-${vista}`));
+  document.querySelectorAll(".aba").forEach((b) => b.classList.toggle("ativa", b.dataset.vista === vista));
+  // Carrega o módulo só na primeira vez que a aba abre (economiza leituras do banco).
+  document.querySelectorAll(`#vista-${vista} iframe[data-src]`).forEach((f) => {
+    if (!f.getAttribute("src")) f.src = f.dataset.src;
+  });
+};
+
+// Os módulos mandam a altura do conteúdo; o iframe cresce e a aba rola.
+window.addEventListener("message", (e) => {
+  if (!e.data?.height || !e.data.id) return;
+  const f = $(e.data.id);
+  if (f && f.tagName === "IFRAME") f.style.height = `${Math.max(300, e.data.height + 24)}px`;
+});
+
+// Painel de parede: depois de um tempo parado, volta sozinho pro Início.
+let ultimoToque = Date.now();
+["pointerdown", "keydown", "wheel"].forEach((ev) => window.addEventListener(ev, () => { ultimoToque = Date.now(); }, { passive: true }));
+window.addEventListener("blur", () => { ultimoToque = Date.now(); }); // toque dentro de iframe
+setInterval(() => {
+  if (vistaAtual !== "inicio" && Date.now() - ultimoToque > VOLTAR_INICIO_MIN * 60 * 1000) irPara("inicio");
+}, 15000);
+
+// ── TAREFAS DE HOJE ─────────────────────────────────────────────────────────
+const CLASSE_PESSOA = { Diego: "diego", Beatriz: "bia" };
+const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+function anel(feitas, total) {
+  const r = 24, c = 2 * Math.PI * r;
+  const pct = total ? feitas / total : 0;
+  return `<svg class="anel" viewBox="0 0 58 58" aria-hidden="true">
+    <circle class="anel-fundo" cx="29" cy="29" r="${r}"/>
+    <circle class="anel-valor" cx="29" cy="29" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/>
+  </svg>`;
+}
+
+function renderHoje() {
+  const hoje = todayStr();
+  $("hoje-pessoas").innerHTML = getOwners().map((dono) => {
+    const tarefas = getTasks(dono).slice().sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99"));
+    const feitas = tarefas.filter((t) => isTaskDone(dono, t.id, hoje)).length;
+    const completa = tarefas.length > 0 && feitas === tarefas.length;
+    const linhas = tarefas.map((t) => {
+      const feita = isTaskDone(dono, t.id, hoje);
+      return `<button class="tarefa ${feita ? "feita" : ""}" onclick="marcarTarefa('${dono}','${t.id}')" aria-pressed="${feita}">
+        <span class="caixa">${CHECK}</span>
+        <span class="tarefa-texto"><span class="tarefa-nome">${esc(t.nome)}</span>${t.hora ? `<span class="tarefa-hora">${esc(t.hora)}</span>` : ""}</span>
+      </button>`;
+    }).join("");
+    const conta = !tarefas.length ? "Nenhuma tarefa"
+      : completa ? "Tudo feito hoje!" : `${feitas} de ${tarefas.length} feitas`;
+    return `<div class="pessoa ${CLASSE_PESSOA[dono] || ""} ${completa ? "completa" : ""}">
+      <div class="pessoa-topo">${anel(feitas, tarefas.length)}
+        <div><div class="pessoa-nome">${esc(dono)}</div><div class="pessoa-conta">${conta}</div></div>
+      </div>
+      <div class="lista">${linhas || '<p class="lista-vazia">Cadastre tarefas na aba Tarefas.</p>'}</div>
+    </div>`;
+  }).join("");
+}
+
+window.marcarTarefa = async function (dono, id) {
+  const tarefa = getTasks(dono).find((t) => t.id === id);
+  if (!tarefa) return;
+  const marcando = !isTaskDone(dono, id, todayStr());
+  setTaskDone(dono, id, marcando, todayStr());
+  renderHoje();
+  const { dano } = dmgInfoFor(tarefa.dano);
+  try {
+    if (marcando) await applyDamageToBoss(dano);
+    else await healBoss(dano);
+  } catch (e) { console.error("Boss:", e); }
+};
+
+function renderBoss() {
+  const b = getBossState();
+  if (!b) { $("boss-mini").innerHTML = '<p class="carregando">Sorteando boss…</p>'; return; }
+  const pct = Math.max(0, Math.round((b.vidaAtual / b.vidaMaxima) * 100));
+  $("boss-mini").innerHTML = `
+    ${b.sprite ? `<img src="${esc(b.sprite)}" alt="">` : ""}
+    <div class="boss-info">
+      <div class="boss-nome">${esc((b.nome || "").toLowerCase())}</div>
+      <div class="boss-sala">Sala ${b.salaId} · vocês dois contra ele</div>
+      <div class="boss-vida"><div style="width:${pct}%"></div></div>
+    </div>
+    <div class="boss-hp">${b.vidaAtual}<small>de ${b.vidaMaxima} HP</small></div>`;
+}
+
+async function iniciarTarefas() {
+  try {
+    await iniciarStore();
+  } catch (e) {
+    console.error("Tarefas:", e);
+    $("hoje-pessoas").innerHTML = '<p class="erro">Não consegui ler as tarefas. Confira se as regras do Firestore liberam a coleção "tarefas".</p>';
+    $("boss-mini").innerHTML = "";
+    return;
+  }
+  const tudo = () => { renderHoje(); renderBoss(); };
+  onStoreChange(tudo);
+  tudo();
+  await processRollover().catch((e) => console.error(e));
+  // Virada do dia com o painel aberto.
+  let dia = todayStr();
+  setInterval(async () => {
+    if (todayStr() === dia) return;
+    dia = todayStr();
+    await processRollover().catch((e) => console.error(e));
+    tudo();
+  }, 60000);
+}
+
+// ── GASTOS DO MÊS ───────────────────────────────────────────────────────────
+let assinaturaMes = null;
+function ouvirGastosDoMes() {
+  const agora = new Date();
+  const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+  if (assinaturaMes) assinaturaMes();
+  const q = query(collection(db, "transacoes"), where("data", ">=", Timestamp.fromDate(inicioMes)));
+  assinaturaMes = onSnapshot(q, (snap) => {
+    const doMes = snap.docs.map((d) => d.data());
+    const contam = doMes.filter((t) => !ehDiferido(t));
+    const total = contam.reduce((s, t) => s + (Number(t.valor) || 0), 0);
+    const mae = doMes.filter((t) => normMetodo(t.metodo) === "cartao_mae").reduce((s, t) => s + (Number(t.valor) || 0), 0);
+    const porCat = {};
+    contam.forEach((t) => { const c = t.categoria || "Outros"; porCat[c] = (porCat[c] || 0) + (Number(t.valor) || 0); });
+    const top = Object.entries(porCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const mes = agora.toLocaleDateString("pt-BR", { month: "long" });
+    $("gastos").innerHTML = `
+      <div class="titulo-bloco"><h2>Gastos de ${mes}</h2><span>${contam.length} compra${contam.length === 1 ? "" : "s"}</span></div>
+      <div class="gastos-total">${brl(total)}</div>
+      <div class="gastos-sub">${mae ? `+ ${brl(mae)} no cartão da mãe` : "Crédito e cartão da mãe entram quando a fatura é paga"}</div>
+      ${top.length ? `<div class="gastos-cats">${top.map(([c, v]) => `<div class="gastos-cat"><i style="background:${corPara(c)}"></i><span>${esc(c)}</span><b>${brl(v)}</b></div>`).join("")}</div>` : ""}`;
+  }, (e) => {
+    console.error("Gastos:", e);
+    $("gastos").innerHTML = '<p class="erro">Não consegui ler os gastos.</p>';
+  });
+}
+
+// ── FUTEBOL ─────────────────────────────────────────────────────────────────
+function ouvirFutebol() {
+  const { pais, divisao, quantos } = FUTEBOL_RESUMO;
+  const q = query(collection(db, "times"), where("pais", "==", pais), where("divisao", "==", divisao));
+  onSnapshot(q, (snap) => {
+    const times = snap.docs.map((d) => d.data())
+      .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.saldoGols || 0) - (a.saldoGols || 0))
+      .slice(0, quantos);
+    $("futebol").innerHTML = `
+      <div class="titulo-bloco"><h2>${esc(pais)} · Série ${esc(divisao)}</h2><span>pontos</span></div>
+      <div class="tabela">${times.map((t, i) => `
+        <div class="time"><span class="pos">${i + 1}</span>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<span></span>"}<span>${esc(t.nome)}</span><b>${t.pontos || 0}</b></div>`).join("")}
+      </div>`;
+  }, (e) => {
+    console.error("Futebol:", e);
+    $("futebol").innerHTML = '<p class="erro">Não consegui ler a tabela.</p>';
+  });
+}
+
+// ── INÍCIO ──────────────────────────────────────────────────────────────────
+iniciarTarefas();
+entrar().then(() => {
+  ouvirGastosDoMes();
+  ouvirFutebol();
+  // Mês novo com o painel aberto: troca a consulta.
+  let mes = new Date().getMonth();
+  setInterval(() => { if (new Date().getMonth() !== mes) { mes = new Date().getMonth(); ouvirGastosDoMes(); } }, 60000);
+}).catch((e) => console.error("Login:", e));

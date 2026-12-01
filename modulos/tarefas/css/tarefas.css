@@ -1,15 +1,15 @@
 :root {
-    --bg: #07090f;
-    --card: #0d1117;
-    --card2: #111827;
-    --accent: #a855f7;
-    --green: #00ff88;
+    --bg: #1f2240;
+    --card: #292d55;
+    --card2: #30346a;
+    --accent: #c49bff;
+    --green: #5ee0b0;
     --red: #ff3d5a;
     --orange: #ff9f43;
     --blue: #38bdf8;
     --text: #e2e8f0;
-    --dim: #4a5568;
-    --border: #1e2535;
+    --dim: #9ca2cc;
+    --border: #34396a;
 }
 * { box-sizing: border-box; margin:0; padding:0; }
 

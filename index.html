@@ -3,105 +3,79 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Painel Prime</title>
-  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <title>Nossa casa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="painel/painel.css"/>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div class="logo">PAINEL <span>PRIME</span></div>
-    <div class="header-status">
-      <span class="status-pill live">ONLINE</span>
-      <span class="status-pill" id="clock">--:--</span>
+<div class="app">
+  <header class="topo">
+    <div class="hora">
+      <span class="relogio" id="relogio">--:--</span>
+      <span class="data" id="data"></span>
     </div>
+    <div class="clima" id="clima" aria-live="polite"></div>
   </header>
 
-  <!-- FILEIRA ÚNICA: Tarefas (+Boss) / Financeiro / Valorant / Futebol -->
-  <div class="dashboard-row">
-    <!-- TAREFAS + BOSS (mesma coluna) -->
-    <div class="module rpg-module" id="container-tarefasgroup">
-      <div class="module-header">
-        <span class="module-title">📋 Tarefas</span>
-        <div class="module-controls">
-          <button class="expand-btn" onclick="expandTarefas()">⤢ Expandir</button>
-          <button class="toggle-btn" onclick="controlePainel('tarefasgroup')">Desligar</button>
+  <main class="vistas">
+    <!-- INÍCIO: nativo, sem iframe -->
+    <section class="vista ativa" id="vista-inicio" aria-label="Início">
+      <div class="inicio">
+        <div class="bloco hoje" id="hoje">
+          <div class="hoje-pessoas" id="hoje-pessoas">
+            <p class="carregando">Carregando tarefas…</p>
+          </div>
         </div>
-      </div>
-      <div class="tarefas-stack">
-        <iframe src="modulos/tarefas/boss.html?compact=1" class="sub-frame boss-frame" id="frame-rpg"></iframe>
-        <iframe src="modulos/tarefas/tarefas.html?compact=1" class="sub-frame tasks-frame" id="frame-tarefas"></iframe>
-      </div>
-    </div>
 
-    <!-- FINANCEIRO -->
-    <div class="module" id="container-financas">
-      <div class="module-header">
-        <span class="module-title">💰 Financeiro</span>
-        <div class="module-controls">
-          <button class="expand-btn" onclick="expandModule('financas','modulos/financas/financas.html','💰 Fluxo Financeiro')">⤢ Expandir</button>
-          <button class="toggle-btn" onclick="controlePainel('financas')">Desligar</button>
-        </div>
-      </div>
-      <iframe src="modulos/financas/financas.html?compact=1" class="module-frame" id="frame-financas"></iframe>
-    </div>
+        <div class="coluna-lado">
+          <button class="bloco boss-mini" id="boss-mini" onclick="irPara('tarefas')" aria-label="Abrir tarefas e boss"></button>
 
-    <!-- VALORANT — desativado (aguardando fonte de dados confiável).
-         Pra reativar: descomenta esse bloco, volta o grid .dashboard-row
-         pra repeat(4, 1fr) e descomenta a linha do valorant em PAINEIS.
-    <div class="module" id="container-valorant">
-      <div class="module-header">
-        <span class="module-title">🎮 Tabela Valorant</span>
-        <div class="module-controls">
-          <button class="expand-btn" onclick="expandModule('valorant','modulos/valorant/valorant.html','🎮 Estatísticas Valorant')">⤢ Expandir</button>
-          <button class="toggle-btn" onclick="controlePainel('valorant')">Desligar</button>
-        </div>
-      </div>
-      <iframe src="modulos/valorant/valorant.html?compact=1" class="module-frame" id="frame-valorant"></iframe>
-    </div>
-    -->
+          <button class="bloco gastos" id="gastos" onclick="irPara('financas')" aria-label="Abrir finanças">
+            <p class="carregando">Carregando gastos…</p>
+          </button>
 
-    <!-- FUTEBOL -->
-    <div class="module" id="container-futebol">
-      <div class="module-header">
-        <span class="module-title">⚽ Tabela Futebol</span>
-        <div class="module-controls">
-          <button class="expand-btn" onclick="expandModule('futebol','modulos/futebol/futebol.html','⚽ Resultados Futebol')">⤢ Expandir</button>
-          <button class="toggle-btn" onclick="controlePainel('futebol')">Desligar</button>
+          <button class="bloco futebol" id="futebol" onclick="irPara('futebol')" aria-label="Abrir tabela de futebol">
+            <p class="carregando">Carregando tabela…</p>
+          </button>
         </div>
       </div>
-      <iframe src="modulos/futebol/futebol.html?compact=1" class="module-frame" id="frame-futebol"></iframe>
-    </div>
-  </div>
+    </section>
+
+    <!-- Módulos completos: iframes carregados só quando a aba abre -->
+    <section class="vista" id="vista-tarefas" aria-label="Tarefas">
+      <iframe class="modulo" id="frame-boss" data-src="modulos/tarefas/boss.html?frameId=frame-boss" title="Boss"></iframe>
+      <iframe class="modulo" id="frame-tarefas" data-src="modulos/tarefas/tarefas.html?frameId=frame-tarefas" title="Tarefas"></iframe>
+    </section>
+    <section class="vista" id="vista-financas" aria-label="Finanças">
+      <iframe class="modulo" id="frame-financas" data-src="modulos/financas/financas.html?frameId=frame-financas" title="Finanças"></iframe>
+    </section>
+    <section class="vista" id="vista-futebol" aria-label="Futebol">
+      <iframe class="modulo" id="frame-futebol" data-src="modulos/futebol/futebol.html?frameId=frame-futebol" title="Futebol"></iframe>
+    </section>
+  </main>
+
+  <nav class="doca" aria-label="Seções">
+    <button class="aba ativa" data-vista="inicio" onclick="irPara('inicio')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      Início
+    </button>
+    <button class="aba" data-vista="tarefas" onclick="irPara('tarefas')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
+      Tarefas
+    </button>
+    <button class="aba" data-vista="financas" onclick="irPara('financas')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg>
+      Finanças
+    </button>
+    <button class="aba" data-vista="futebol" onclick="irPara('futebol')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg>
+      Futebol
+    </button>
+  </nav>
 </div>
 
-<!-- MODAL DE EXPANSÃO -->
-<div class="modal-overlay" id="modal-expand">
-  <div class="expand-box">
-    <div class="expand-header">
-      <span class="expand-title" id="expand-title">Módulo</span>
-      <button class="expand-close" onclick="fecharExpandido()">✕</button>
-    </div>
-    <div class="expand-body" id="expand-body">
-      <iframe id="modal-frame" class="expand-iframe" src="about:blank"></iframe>
-      <iframe id="modal-frame-2" class="expand-iframe" src="about:blank" style="display:none;"></iframe>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL DE SENHA -->
-<div class="modal-overlay" id="modal-senha">
-  <div class="modal-box">
-    <h3>Acesso Restrito</h3>
-    <p>Insira a credencial para ativar o painel</p>
-    <input type="password" id="input-senha" placeholder="••••" maxlength="8"/>
-    <div class="modal-buttons">
-      <button class="modal-btn btn-cancel" onclick="fecharModal()">Cancelar</button>
-      <button class="modal-btn btn-confirm" onclick="validarSenha()">Confirmar</button>
-    </div>
-  </div>
-</div>
-
-<script src="painel/painel.js"></script>
+<script type="module" src="painel/app.js"></script>
 </body>
 </html>

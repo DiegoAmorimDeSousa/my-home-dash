@@ -1,8 +1,8 @@
 // Checklist diário de tarefas (Diego / Beatriz). Concluir tarefa causa dano no
-// boss (ver boss.js). Tudo fica no localStorage — ver store.js.
+// boss (ver boss.js). Os dados ficam no Firestore — ver store.js.
 import { iniciarFrame, isCompact } from '../../../shared/frame.js';
-import { notifyBossChanged, notifyTasksChanged } from './avisos.js';
 import {
+    iniciarStore, onStoreChange,
     getOwners, getTasks, addTask, removeTask,
     isTaskDone, setTaskDone, dmgInfoFor, DANO_PRESETS,
     applyDamageToBoss, healBoss, processRollover, computeStats, computeTaskStats,
@@ -89,11 +89,9 @@ async function toggleDone(el, owner, taskId) {
     item.querySelector('.task-info').appendChild(dmgEl);
     setTimeout(() => dmgEl.remove(), 2500);
 
+    renderAll();
     if (marcando) await applyDamageToBoss(dmgInfo.dano);
     else await healBoss(dmgInfo.dano);
-    notifyBossChanged(); // ping instantâneo pro card/modal do boss redesenhar
-
-    renderAll();
 }
 window.toggleDone = toggleDone;
 
@@ -137,7 +135,6 @@ function addTaskUI() {
     dano = Math.min(dano, 999);
 
     addTask(owners, { nome, hora: horaEl.value, dano });
-    notifyTasksChanged(); // avisa outras instâncias abertas (ex: card compacto, se isso rodou no modal)
 
     nomeEl.value = ''; horaEl.value = ''; danoCustomEl.value = '';
     toggleAddForm(false);
@@ -153,7 +150,6 @@ function deleteTask(taskId) {
         : 'Excluir essa tarefa? Isso não apaga o histórico já registrado.';
     if (!confirm(msg)) return;
     removeTask(taskId);
-    notifyTasksChanged();
     renderAll();
 }
 window.deleteTask = deleteTask;
@@ -208,20 +204,25 @@ export function renderAll() {
 }
 window.loadTasks = renderAll;
 
-// Outra instância de tarefas.html (card compacto ou modal) criou/excluiu
-// uma tarefa → redesenha aqui também, sem precisar de F5.
-window.addEventListener('message', (e) => {
-    if (e.data?.action === 'tasksChanged') renderAll();
-});
-
 // ─── INIT ────────────────────────────────────────────────────────────────────
+// Qualquer mudança no banco (aqui, na tela inicial ou em outro aparelho)
+// redesenha a lista.
 async function init() {
+    try {
+        await iniciarStore();
+    } catch (e) {
+        console.error('Erro abrindo as tarefas no Firestore:', e);
+        ['list-diego', 'list-bia'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = '<span style="font-size:0.75rem;color:var(--red)">Não consegui ler o banco (confere as regras do Firestore pra "tarefas").</span>';
+        });
+        return;
+    }
+    onStoreChange(renderAll);
     await processRollover();
     renderAll();
+    // Re-checa a virada de dia — o painel fica aberto direto na Alexa.
+    setInterval(async () => { await processRollover(); renderAll(); }, 60000);
 }
 
 init();
-
-// Re-checa periodicamente a virada de dia — útil se o painel ficar aberto
-// passando da meia-noite (ex: tablet fixo em casa).
-setInterval(init, 60000);

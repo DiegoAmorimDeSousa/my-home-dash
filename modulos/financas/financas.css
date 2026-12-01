@@ -1,9 +1,9 @@
 :root {
-  --bg: #0b0e14;
-  --card: #161b22;
-  --purple: #a855f7;
+  --bg: #1f2240;
+  --card: #292d55;
+  --purple: #b18cff;
   --text: #ffffff;
-  --border: #30363d;
+  --border: #34396a;
 }
 
 body {

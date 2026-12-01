@@ -1,7 +1,7 @@
 // Batalha contra o boss (Pokémon). A vida do boss cai quando tarefas são
-// concluídas (tarefas.js grava no localStorage e manda um "ping" via painel).
+// concluídas — qualquer tela grava no Firestore e esta redesenha sozinha.
 import { iniciarFrame, isCompact } from '../../../shared/frame.js';
-import { ensureBoss, avancarProximoBoss, getTrofeus } from './store.js';
+import { iniciarStore, onStoreChange, ensureBoss, avancarProximoBoss, getTrofeus } from './store.js';
 
 const { avisarAltura } = iniciarFrame('frame-rpg');
 
@@ -184,13 +184,12 @@ async function render(animate) {
 window.addEventListener('load', notifyParent);
 window.addEventListener('resize', notifyParent);
 
-// Ping instantâneo vindo do módulo de tarefas (mesma origem, sem rede).
-window.addEventListener('message', e => {
-  if (e.data?.action === 'bossStateChanged' && !state.isDead) render(true);
-});
-
-// Rede de segurança local (sem chamada externa) — cobre qualquer caso em
-// que o ping não chegue (ex: iframe recém-aberto no modal).
-setInterval(() => { if (!state.isDead) render(true); }, 4000);
-
-render(false);
+iniciarStore()
+  .then(() => {
+    onStoreChange(() => { if (!state.isDead) render(true); });
+    return render(false);
+  })
+  .catch(e => {
+    console.error('Erro abrindo o boss no Firestore:', e);
+    document.querySelector('.loading-text').innerText = 'ERRO AO LER O BANCO';
+  });

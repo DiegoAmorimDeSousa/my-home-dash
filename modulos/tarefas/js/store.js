@@ -1,17 +1,27 @@
 // ─────────────────────────────────────────────────────────────────────────
-// STORE — fonte única de verdade, 100% local (localStorage).
-// Nenhuma tarefa, log de conclusão, boss ou troféu depende de rede.
-// A única chamada externa que resta é a PokeAPI, e só acontece quando um
-// boss NOVO nasce (não a cada dano/re-render).
+// STORE — tarefas, log de conclusão, boss e troféus num único documento do
+// Firestore (tarefas/estado), compartilhado entre todos os aparelhos.
 //
-// IMPORTANTE: este módulo é carregado de forma independente em cada iframe
-// (Tarefas e Boss são páginas separadas). Por isso NENHUMA função guarda o
-// estado em memória entre chamadas — toda função lê o localStorage fresco
-// na hora e grava de volta na hora. Isso garante que o que um iframe salva
-// o outro enxerga imediatamente na próxima leitura, sem precisar de F5.
+// Como funciona:
+//   - iniciarStore() faz login, abre um onSnapshot no documento e só resolve
+//     quando o primeiro dado chega. Depois disso todas as leituras são
+//     síncronas (vêm do cache em memória, sempre atualizado pelo snapshot).
+//   - onStoreChange(fn) avisa quando o documento muda (aqui ou em outro
+//     aparelho) — substitui os "pings" via postMessage entre iframes.
+//   - Gravações mexem só no campo que mudou (log.dia.dono.tarefa, tasks,
+//     boss...). O que pode colidir entre dois aparelhos ao mesmo tempo (vida
+//     do boss, virada do dia) vai numa transação.
+//
+// Migração: na primeira vez que um aparelho que tem tarefas no localStorage
+// antigo abre o painel e o banco ainda está vazio, as tarefas locais sobem
+// pro banco. O localStorage não é apagado (fica de backup).
 // ─────────────────────────────────────────────────────────────────────────
+import {
+    db, entrar, doc, onSnapshot, setDoc, updateDoc, runTransaction, deleteField,
+} from '../../../shared/firebase.js';
 
-const STORAGE_KEY = 'myhomedash_tarefas_v1';
+const STORAGE_KEY = 'myhomedash_tarefas_v1'; // só pra migração do formato antigo
+const REF = doc(db, 'tarefas', 'estado');
 
 // ─── NÍVEIS DE DANO (pré-definidos, mas dá pra usar qualquer número) ───────
 export const DANO_PRESETS = [
@@ -58,39 +68,130 @@ function diasEntre(a, b) {
     return Math.round((db - da) / 86400000);
 }
 
-// ─── ESTADO / PERSISTÊNCIA (sempre lê/grava na hora, nunca cacheia) ────────
+// ─── ESTADO / PERSISTÊNCIA ──────────────────────────────────────────────────
 function defaultState() {
     return {
-        version: 2,
+        version: 3,
         owners: ['Diego', 'Beatriz'],
         tasks: { Diego: [], Beatriz: [] },
         log: {},                                    // log[data][dono] = { [taskId]: true }
-        boss: { current: null, trofeus: [], spawning: 0 },
+        boss: { current: null, trofeus: [] },
         lastRolloverDate: todayStr(),
     };
 }
 
-function load() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        const base = defaultState();
-        return {
-            ...base,
-            ...parsed,
-            tasks: { ...base.tasks, ...(parsed.tasks || {}) },
-            boss:  { ...base.boss,  ...(parsed.boss  || {}) },
-        };
-    } catch (e) {
-        console.error('Dados locais corrompidos, reiniciando storage.', e);
-        return defaultState();
-    }
+function normalizar(parsed) {
+    const base = defaultState();
+    return {
+        ...base,
+        ...parsed,
+        tasks: { ...base.tasks, ...(parsed.tasks || {}) },
+        boss:  { ...base.boss,  ...(parsed.boss  || {}) },
+        log:   parsed.log || {},
+    };
 }
 
-function save(state) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return state;
+let cache = null;
+const ouvintes = new Set();
+let inicio = null;
+
+function temTarefas(st) {
+    return !!st && Object.values(st.tasks || {}).some(l => (l || []).length);
+}
+
+function lerLocalAntigo() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? normalizar(JSON.parse(raw)) : null;
+    } catch { return null; }
+}
+
+// Sobe o localStorage antigo pro banco se o banco ainda não tem tarefas.
+// Transação pra dois aparelhos não migrarem ao mesmo tempo.
+async function migrarSePreciso(remoto) {
+    const local = lerLocalAntigo();
+    if (temTarefas(remoto)) return false;
+    if (!temTarefas(local)) {
+        if (!remoto) await setDoc(REF, defaultState());
+        return !remoto;
+    }
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(REF);
+        if (snap.exists() && temTarefas(snap.data())) return;
+        const { spawning, ...boss } = local.boss || {};
+        tx.set(REF, { ...local, boss, version: 3, migradoEm: new Date().toISOString() });
+    });
+    console.info('Tarefas do localStorage migradas pro Firestore.');
+    return true;
+}
+
+// Login + primeira leitura. Pode ser chamado várias vezes (reaproveita).
+export function iniciarStore() {
+    if (inicio) return inicio;
+    inicio = (async () => {
+        await entrar();
+        await new Promise((resolve, reject) => {
+            let primeiro = true;
+            let migrando = false;
+            onSnapshot(REF, async (snap) => {
+                const remoto = snap.exists() ? normalizar(snap.data()) : null;
+                if (primeiro && !migrando && !temTarefas(remoto)) {
+                    migrando = true;
+                    try {
+                        if (await migrarSePreciso(remoto)) return; // o próximo snapshot traz o dado
+                    } catch (e) { primeiro = false; reject(e); return; }
+                }
+                cache = remoto || defaultState();
+                if (primeiro) { primeiro = false; resolve(); }
+                ouvintes.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+            }, (err) => { if (primeiro) { primeiro = false; reject(err); } else console.error(err); });
+        });
+    })();
+    return inicio;
+}
+
+// Chamado sempre que o documento muda (aqui ou em outro aparelho).
+export function onStoreChange(fn) {
+    ouvintes.add(fn);
+    return () => ouvintes.delete(fn);
+}
+
+function load() {
+    if (!cache) throw new Error('store não iniciado — chame iniciarStore() antes');
+    return cache;
+}
+
+// Grava só os campos de topo indicados (o snapshot local já atualiza a tela).
+function salvarCampos(campos) {
+    const state = load();
+    const dados = {};
+    campos.forEach(c => { dados[c] = state[c]; });
+    return updateDoc(REF, dados).catch(e => console.error('Erro ao salvar tarefas:', e));
+}
+
+// Lê o boss/estado dentro de uma transação e aplica fn(estado) → campos a gravar.
+// Depois de confirmar, aplica os mesmos campos no cache — transação não tem
+// atualização otimista, e quem chamou pode ler o estado logo em seguida.
+async function transacao(fn) {
+    let gravados = null;
+    const retorno = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(REF);
+        const state = normalizar(snap.exists() ? snap.data() : defaultState());
+        const { campos, retorno } = fn(state) || {};
+        gravados = campos && Object.keys(campos).length ? campos : null;
+        if (gravados) tx.update(REF, gravados);
+        return retorno;
+    });
+    if (gravados && cache) {
+        Object.entries(gravados).forEach(([caminho, valor]) => {
+            const partes = caminho.split('.');
+            let alvo = cache;
+            partes.slice(0, -1).forEach(p => { alvo = alvo[p] = alvo[p] || {}; });
+            alvo[partes[partes.length - 1]] = valor;
+        });
+        ouvintes.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+    }
+    return retorno;
 }
 
 function uid() {
@@ -124,7 +225,7 @@ export function addTask(owners, { nome, hora, dano }) {
         donos: alvos,
     };
     alvos.forEach(o => { state.tasks[o].push({ ...task }); });
-    save(state);
+    salvarCampos(['tasks']);
     return task;
 }
 
@@ -135,7 +236,7 @@ export function removeTask(taskId) {
     state.owners.forEach(o => {
         state.tasks[o] = (state.tasks[o] || []).filter(t => t.id !== taskId);
     });
-    save(state);
+    salvarCampos(['tasks']);
 }
 
 // ─── LOG DE CONCLUSÃO (por dia, por pessoa) ─────────────────────────────────
@@ -154,7 +255,9 @@ export function setTaskDone(owner, taskId, done, dia = todayStr()) {
     if (!state.log[dia][owner]) state.log[dia][owner] = {};
     if (done) state.log[dia][owner][taskId] = true;
     else delete state.log[dia][owner][taskId];
-    save(state);
+    // Só o caminho exato — dois aparelhos marcando tarefas diferentes não se atropelam.
+    return updateDoc(REF, { [`log.${dia}.${owner}.${taskId}`]: done ? true : deleteField() })
+        .catch(e => console.error('Erro ao marcar tarefa:', e));
 }
 
 // Quantas tarefas da pessoa foram feitas em um dia específico.
@@ -207,27 +310,13 @@ const NOMES_SALA = [
     'Abismo do "Depois Eu Faço"', 'Arena da Consistência', 'Cripta do Último Minuto', 'Bastião do Foco',
 ];
 
-// Garante que existe um boss. Usa uma trava simples em localStorage pra
-// reduzir o risco de dois iframes (Tarefas e Boss) tentarem criar um boss
-// ao mesmo tempo no primeiro carregamento (quando ainda não existe nenhum).
+// Garante que existe um boss. O Pokémon é sorteado fora da transação (fetch
+// na PokeAPI); a transação só grava se ninguém (outro iframe ou aparelho)
+// tiver criado um boss nesse meio-tempo.
 export async function ensureBoss() {
-    let state = load();
+    const state = load();
     if (state.boss.current) return state.boss.current;
 
-    const agora = Date.now();
-    if (state.boss.spawning && (agora - state.boss.spawning) < 8000) {
-        // outro iframe já está gerando um boss — espera aparecer em vez de duplicar
-        for (let i = 0; i < 20; i++) {
-            await new Promise(r => setTimeout(r, 150));
-            state = load();
-            if (state.boss.current) return state.boss.current;
-        }
-        // timeout de segurança: segue e gera mesmo assim
-    }
-    state.boss.spawning = agora;
-    save(state);
-
-    const salaAnterior = state.boss.trofeus.length;
     const vidaMaxima = randomBossHp(totalDanoPossivelDoDia(state));
     let pokemonId = randomPokemonId();
     let flavor;
@@ -239,17 +328,16 @@ export async function ensureBoss() {
         catch (e2) { flavor = { nome: 'DESCONHECIDO', sprite: '', tipos: [], altura: 0, peso: 0 }; }
     }
 
-    state = load(); // relê — pode ter mudado durante o fetch
-    if (state.boss.current) return state.boss.current; // alguém já resolveu antes da gente
-
-    state.boss.current = {
-        pokemonId, salaId: salaAnterior + 1, salaNome: NOMES_SALA[Math.floor(Math.random() * NOMES_SALA.length)],
-        vidaMaxima, vidaAtual: vidaMaxima, criadoEm: todayStr(),
-        ...flavor,
-    };
-    state.boss.spawning = 0;
-    save(state);
-    return state.boss.current;
+    return transacao((st) => {
+        if (st.boss.current) return { retorno: st.boss.current };
+        const novo = {
+            pokemonId, salaId: st.boss.trofeus.length + 1,
+            salaNome: NOMES_SALA[Math.floor(Math.random() * NOMES_SALA.length)],
+            vidaMaxima, vidaAtual: vidaMaxima, criadoEm: todayStr(),
+            ...flavor,
+        };
+        return { campos: { 'boss.current': novo }, retorno: novo };
+    });
 }
 
 export function getBossState() {
@@ -260,77 +348,77 @@ export function getTrofeus() {
     return [...load().boss.trofeus];
 }
 
+// Soma delta na vida do boss (negativo = dano), dentro de uma transação.
+// Se o boss já está com 0 de vida (derrota em andamento) não revive.
+async function mudarVida(delta) {
+    await ensureBoss();
+    return transacao((st) => {
+        const boss = st.boss.current;
+        if (!boss) return { retorno: null };
+        if (delta > 0 && boss.vidaAtual <= 0) return { retorno: boss };
+        const vida = Math.max(0, Math.min(boss.vidaMaxima, boss.vidaAtual + delta));
+        return { campos: { 'boss.current.vidaAtual': vida }, retorno: { ...boss, vidaAtual: vida } };
+    });
+}
+
 // Aplica dano; NÃO troca de boss automaticamente — quem decide o momento de
 // avançar de sala é a UI (depois de tocar a animação de derrota).
 export async function applyDamageToBoss(dano) {
-    await ensureBoss();
-    const state = load();
-    const boss = state.boss.current;
-    boss.vidaAtual = Math.max(0, boss.vidaAtual - dano);
-    save(state);
-    return { derrotado: boss.vidaAtual <= 0, boss };
+    const boss = await mudarVida(-dano);
+    return { derrotado: !!boss && boss.vidaAtual <= 0, boss };
 }
 
-// Desmarcar uma tarefa devolve o dano que ela tinha causado (limitado à vida
-// máxima). Se o boss já está com 0 de vida (derrota em andamento) não revive.
+// Desmarcar uma tarefa devolve o dano que ela tinha causado.
 export async function healBoss(amount) {
-    await ensureBoss();
-    const state = load();
-    const boss = state.boss.current;
-    if (boss.vidaAtual > 0) {
-        boss.vidaAtual = Math.min(boss.vidaMaxima, boss.vidaAtual + amount);
-        save(state);
-    }
-    return boss;
+    return mudarVida(amount);
 }
 
-// Chamado pela UI depois da animação de derrota.
+// Chamado pela UI depois da animação de derrota. Se mais de uma tela estiver
+// mostrando a derrota, só a primeira sobe o troféu (confere a sala).
 export async function avancarProximoBoss() {
-    const state = load();
-    if (state.boss.current) {
-        state.boss.trofeus.unshift({ ...state.boss.current, derrotadoEm: todayStr() });
-    }
-    state.boss.current = null;
-    state.boss.spawning = 0;
-    save(state);
+    const salaVista = load().boss.current?.salaId;
+    await transacao((st) => {
+        const atual = st.boss.current;
+        if (!atual || atual.salaId !== salaVista || atual.vidaAtual > 0) return {};
+        return { campos: {
+            'boss.trofeus': [{ ...atual, derrotadoEm: todayStr() }, ...st.boss.trofeus],
+            'boss.current': null,
+        } };
+    });
     return ensureBoss();
-}
-
-function recarregarBossPorFalhas(state, danoFalhado) {
-    if (danoFalhado <= 0 || !state.boss.current) return;
-    const boss = state.boss.current;
-    boss.vidaAtual = Math.min(boss.vidaMaxima, boss.vidaAtual + danoFalhado);
 }
 
 // ─── ROLLOVER DIÁRIO ────────────────────────────────────────────────────────
 // Tarefas não concluídas em um dia que se encerrou recarregam o boss no
 // valor do dano que dariam. Processa em loop caso o painel fique dias sem
-// ser aberto (ex: viagem de fim de semana).
+// ser aberto (ex: viagem de fim de semana). Em transação: se dois aparelhos
+// abrirem juntos na virada, só um recarrega.
 export async function processRollover() {
-    await ensureBoss();
     const hoje = todayStr();
-    let state = load();
-    let cursor = state.lastRolloverDate;
-    let mudou = false;
-    let seguranca = 0;
-    while (cursor < hoje && seguranca < 60) {
+    if (load().lastRolloverDate >= hoje) return false;
+    await ensureBoss();
+    return transacao((state) => {
+        let cursor = state.lastRolloverDate;
+        if (!cursor || cursor >= hoje) return { retorno: false };
         let danoFalhado = 0;
-        state.owners.forEach(o => {
-            const doneMap = (state.log[cursor] && state.log[cursor][o]) || {};
-            (state.tasks[o] || []).forEach(t => {
-                if (!doneMap[t.id]) danoFalhado += Number(t.dano) || 30;
+        let seguranca = 0;
+        while (cursor < hoje && seguranca < 60) {
+            state.owners.forEach(o => {
+                const doneMap = (state.log[cursor] && state.log[cursor][o]) || {};
+                (state.tasks[o] || []).forEach(t => {
+                    if (!doneMap[t.id]) danoFalhado += Number(t.dano) || 30;
+                });
             });
-        });
-        recarregarBossPorFalhas(state, danoFalhado);
-        cursor = dateStrOffset(cursor, 1);
-        mudou = true;
-        seguranca++;
-    }
-    if (mudou) {
-        state.lastRolloverDate = hoje;
-        save(state);
-    }
-    return mudou;
+            cursor = dateStrOffset(cursor, 1);
+            seguranca++;
+        }
+        const campos = { lastRolloverDate: hoje };
+        const boss = state.boss.current;
+        if (boss && danoFalhado > 0) {
+            campos['boss.current.vidaAtual'] = Math.min(boss.vidaMaxima, boss.vidaAtual + danoFalhado);
+        }
+        return { campos, retorno: true };
+    });
 }
 
 // ─── ANALYTICS / DASHBOARD ──────────────────────────────────────────────────

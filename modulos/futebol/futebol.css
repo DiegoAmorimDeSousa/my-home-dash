@@ -1,13 +1,13 @@
 :root {
-  --bg: #0b0e14;
-  --card-bg: #161b22;
-  --purple: #a855f7;
+  --bg: #1f2240;
+  --card-bg: #292d55;
+  --purple: #b18cff;
   --blue: #3b82f6;
   --green: #238636;
   --red: #da3633;
   --text-main: #ffffff;
-  --text-dim: #8b949e;
-  --border: #30363d;
+  --text-dim: #9ca2cc;
+  --border: #34396a;
 }
 
 body {
