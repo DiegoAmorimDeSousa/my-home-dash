@@ -1,7 +1,7 @@
 // Painel da casa (index.html): relógio, clima, navegação entre abas e a tela
 // de Início — tarefas de hoje (marcáveis), boss, gastos do mês e futebol.
 // As outras abas abrem as páginas completas de cada módulo num iframe.
-import { db, entrar, collection, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
+import { db, entrar, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
 import {
   iniciarStore, onStoreChange, getOwners, getTasks, isTaskDone, setTaskDone,
   dmgInfoFor, applyDamageToBoss, healBoss, processRollover, getBossState, todayStr,
@@ -9,7 +9,7 @@ import {
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel, fecharFolha } from "./casa/tela.js";
-import { pontuacaoComodos } from "./casa/logica.js";
+import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
 
 const $ = (id) => document.getElementById(id);
@@ -223,27 +223,54 @@ function ouvirFutebol() {
   });
 }
 
-// ── CÔMODOS QUE PEDEM ATENÇÃO ───────────────────────────────────────────────
-function renderComodos({ itens, erro }) {
-  if (erro) { $("comodos").innerHTML = '<p class="erro">Não consegui ler as listas da casa.</p>'; return; }
-  const top = pontuacaoComodos(itens).slice(0, 3);
-  const abertos = itens.filter((i) => !i.paiId && !i.feito).length;
-  const titulo = '<div class="titulo-bloco"><h2>Cômodos que pedem atenção</h2></div>';
-  if (!abertos) { $("comodos").innerHTML = `${titulo}<p class="comodos-nada">Nada pendente na casa</p>`; return; }
-  if (!top.length) { $("comodos").innerHTML = `${titulo}<p class="comodos-nada">${abertos} ite${abertos === 1 ? "m aberto" : "ns abertos"} na casa</p>`; return; }
-  $("comodos").innerHTML = `${titulo}<div class="comodos-lista">${top.map((c) => `
-    <div class="comodo"><span class="comodo-nome">${esc(c.comodo)}</span>
-      ${c.urgente ? '<span class="casa-selo urgente">Urgente</span>' : ""}
-      <span class="comodo-n">${c.abertos} aberto${c.abertos === 1 ? "" : "s"}</span></div>`).join("")}</div>`;
+// ── CASA NO INÍCIO: sobra do mês, cômodos e prioridades ────────────────────
+const URGENCIA_ROTULO = { urgente: "Urgente", logo: "Logo", quando_der: "Quando der" };
+let casaItens = null, casaErro = false, orcMes; // orcMes: undefined = carregando, null = mês sem orçamento
+
+function renderCasaInicio() {
+  const el = $("comodos");
+  if (casaErro) { el.innerHTML = '<p class="erro">Não consegui ler as listas da casa.</p>'; return; }
+  if (!casaItens) return;
+  const sobra = orcMes === undefined ? undefined : sobraDoMes(orcMes);
+  const sobraHtml = sobra === undefined ? ""
+    : sobra === null ? '<span class="casa-sobra-aviso">Configure as Contas do mês</span>'
+    : `<span class="casa-sobra ${sobra < 0 ? "neg" : ""}">Sobram ${brl(sobra)}</span>`;
+  const titulo = `<div class="titulo-bloco"><h2>Casa</h2>${sobraHtml}</div>`;
+  const prioridades = prioridadesCasa(casaItens, 3);
+  if (!prioridades.length) { el.innerHTML = `${titulo}<p class="comodos-nada">Nada pendente na casa</p>`; return; }
+  const comodos = pontuacaoComodos(casaItens).slice(0, 3);
+  const { cabem } = comprasPossiveis(casaItens, sobra ?? null);
+  const cabe = new Set(cabem.map((i) => i.id));
+  el.innerHTML = `${titulo}
+    ${comodos.length ? `<p class="casa-comodos-linha">${comodos.map((c) => `${esc(c.comodo)} <b>${c.abertos}</b>`).join(" · ")}</p>` : ""}
+    <div class="casa-prioridades">${prioridades.map((i) => {
+      const valor = Number(i.valorEstimado) > 0 ? Number(i.valorEstimado) : null;
+      const extra = cabe.has(i.id) ? '<span class="casa-cabe">cabe no mês</span>'
+        : valor ? `<span class="casa-estimado">~${brl(valor)}</span>` : "";
+      return `<div class="casa-prioridade">
+        <span class="casa-prioridade-titulo">${esc(i.titulo)}</span>
+        <span class="casa-prioridade-meta">${i.urgencia ? `<span class="casa-selo ${i.urgencia}">${URGENCIA_ROTULO[i.urgencia]}</span>` : ""}${i.comodo ? `<span>${esc(i.comodo)}</span>` : ""}${extra}</span>
+      </div>`;
+    }).join("")}</div>`;
+}
+
+function ouvirOrcamentoDoMes() {
+  const d = new Date();
+  const id = `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return onSnapshot(doc(db, "orcamento", id), (snap) => {
+    orcMes = snap.exists() ? snap.data() : null;
+    renderCasaInicio();
+  }, (e) => { console.error("Orçamento:", e); orcMes = null; renderCasaInicio(); });
 }
 
 // ── INÍCIO ──────────────────────────────────────────────────────────────────
 iniciarTarefas();
 entrar().then(() => {
-  iniciarCasa({ aoMudar: renderComodos });
+  iniciarCasa({ aoMudar: ({ itens, erro }) => { casaItens = itens; casaErro = !!erro; renderCasaInicio(); } });
+  let pararOrcamento = ouvirOrcamentoDoMes();
   ouvirGastosDoMes();
   ouvirFutebol();
   // Mês novo com o painel aberto: troca a consulta.
   let mes = new Date().getMonth();
-  setInterval(() => { if (new Date().getMonth() !== mes) { mes = new Date().getMonth(); ouvirGastosDoMes(); } }, 60000);
+  setInterval(() => { if (new Date().getMonth() !== mes) { mes = new Date().getMonth(); ouvirGastosDoMes(); pararOrcamento(); pararOrcamento = ouvirOrcamentoDoMes(); } }, 60000);
 }).catch((e) => console.error("Login:", e));

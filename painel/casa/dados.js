@@ -46,7 +46,7 @@ export function apagarLista(id, itens) {
 export async function criarItem(listaId, titulo, paiId = null) {
   const ref = await addDoc(collection(db, "itens"), {
     listaId, paiId, titulo: titulo.trim(), descricao: "", comodo: "", urgencia: null,
-    feito: false, feitoEm: null, gastos: [], criadoEm: Timestamp.now(),
+    valorEstimado: null, feito: false, feitoEm: null, gastos: [], criadoEm: Timestamp.now(),
   });
   return ref.id;
 }

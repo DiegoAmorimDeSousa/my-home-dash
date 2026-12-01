@@ -120,7 +120,8 @@ function itemHtml(item) {
       </button>
       ${urgenciaHtml(item.feito ? null : item.urgencia)}
       ${subs.length ? `<span class="casa-progresso">${feitos}/${subs.length}</span>` : ""}
-      ${gasto ? `<span class="casa-valor">${brl(gasto)}</span>` : ""}
+      ${gasto ? `<span class="casa-valor">${brl(gasto)}</span>`
+        : !item.feito && Number(item.valorEstimado) > 0 ? `<span class="casa-estimado">~${brl(Number(item.valorEstimado))}</span>` : ""}
       ${item.feito && item.feitoEm ? `<span class="casa-data">${dataCurta(item.feitoEm)}</span>` : ""}
     </div>
     ${!item.feito && subs.length ? `<div class="casa-subs">${subs.map(subitemHtml).join("")}</div>` : ""}
@@ -224,6 +225,8 @@ function abrirEdicao(item) {
     <label class="casa-campo"><span>Cômodo</span>
       <input type="text" list="casa-comodos" value="${esc(item.comodo)}" placeholder="Opcional" onchange="casa.campo('${item.id}','comodo',this.value)">
       <datalist id="casa-comodos">${opcoesComodo()}</datalist></label>
+    <label class="casa-campo"><span>Valor estimado</span>
+      <input type="number" step="0.01" min="0" inputmode="decimal" placeholder="Opcional — usado em &quot;Dá pra comprar?&quot;" value="${Number(item.valorEstimado) > 0 ? item.valorEstimado : ""}" onchange="casa.valor('${item.id}',this.value)"></label>
     <div class="casa-campo"><span>Urgência</span>
       <div class="casa-urgencias" id="casa-urgencias">${URGENCIAS.map(([k, r]) => `<button class="${(item.urgencia ?? null) === k ? "ativo" : ""}" onclick="casa.urgencia('${item.id}', ${k ? `'${k}'` : "null"})">${r}</button>`).join("")}</div>
     </div>
@@ -306,6 +309,10 @@ window.casa = {
     atualizarItem(id, { [campo]: limpo }).catch(falhou);
   },
   urgencia(id, valor) { atualizarItem(id, { urgencia: valor }).catch(falhou); },
+  valor(id, texto) {
+    const v = Math.round(Number(texto) * 100) / 100;
+    atualizarItem(id, { valorEstimado: v > 0 ? v : null }).catch(falhou);
+  },
   apagarSub(id) { apagarItem(id, estado.itens).catch(falhou); },
   async apagarItem(id) {
     const item = estado.itens.find((i) => i.id === id);
