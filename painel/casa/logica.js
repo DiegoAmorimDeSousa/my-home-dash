@@ -68,3 +68,34 @@ export function sugerirGastos(titulo, transacoes, hoje = new Date()) {
 export function somaGastos(ids, valorPorId) {
   return (ids || []).reduce((s, id) => s + (valorPorId.get(id) || 0), 0);
 }
+
+// ── Sobra do mês e compras ──────────────────────────────────────────────────
+const r2 = (x) => Math.round(x * 100) / 100;
+
+// Salário do Diego + salário da Beatriz − todas as contas do mês (sem extras/VA).
+export function sobraDoMes(orc) {
+  if (!orc) return null;
+  const salarios = ["Diego", "Beatriz"].reduce((s, p) => s + (Number(orc.salarios?.[p]?.salario) || 0), 0);
+  const contas = (orc.contas || []).reduce((s, c) => s + (Number(c.valor) || 0), 0);
+  return r2(salarios - contas);
+}
+
+const valorDe = (item) => { const v = Number(item.valorEstimado); return v > 0 ? v : null; };
+const porUrgencia = (a, b) => ordemDe(a) - ordemDe(b) || ms(a.criadoEm) - ms(b.criadoEm);
+
+// Itens de topo abertos, comparados um a um com a sobra.
+export function comprasPossiveis(itens, sobra) {
+  const abertos = itens.filter(abertoDeTopo);
+  if (sobra === null || sobra === undefined) return { cabem: [], faltam: [], semValor: abertos.sort(porUrgencia) };
+  const comValor = abertos.filter((i) => valorDe(i) !== null)
+    .sort((a, b) => ordemDe(a) - ordemDe(b) || valorDe(a) - valorDe(b));
+  return {
+    cabem: comValor.filter((i) => valorDe(i) <= sobra),
+    faltam: comValor.filter((i) => valorDe(i) > sobra).map((item) => ({ item, falta: r2(valorDe(item) - sobra) })),
+    semValor: abertos.filter((i) => valorDe(i) === null).sort(porUrgencia),
+  };
+}
+
+export function prioridadesCasa(itens, n) {
+  return itens.filter(abertoDeTopo).sort(porUrgencia).slice(0, n);
+}

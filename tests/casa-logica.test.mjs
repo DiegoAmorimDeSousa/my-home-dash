@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   chaveComodo, agruparPorComodo, pontuacaoComodos, sugerirGastos, somaGastos,
+  sobraDoMes, comprasPossiveis, prioridadesCasa,
 } from "../painel/casa/logica.js";
 
 let seq = 0;
@@ -103,4 +104,48 @@ test("sugerirGastos aceita Timestamp do Firestore", () => {
 test("somaGastos ignora id apagado", () => {
   assert.equal(somaGastos(["a", "x"], new Map([["a", 10.5]])), 10.5);
   assert.equal(somaGastos(undefined, new Map()), 0);
+});
+
+const orc = (dS, bS, contas, extras = []) => ({
+  salarios: { Diego: { salario: dS, extras }, Beatriz: { salario: bS, extras: [] } },
+  contas: contas.map((valor, i) => ({ id: `c${i}`, valor })),
+});
+
+test("sobraDoMes = salários dos dois menos todas as contas, sem extras", () => {
+  assert.equal(sobraDoMes(orc(6000, 2000, [1500, 300.5], [{ nome: "VA", valor: 700 }])), 6199.5);
+  assert.equal(sobraDoMes(null), null);
+  assert.equal(sobraDoMes(orc(1000, 0, [1500])), -500);
+});
+
+test("comprasPossiveis separa cabe, faltam e sem valor", () => {
+  const a = item({ titulo: "a", valorEstimado: 300, urgencia: "logo" });
+  const b = item({ titulo: "b", valorEstimado: 900, urgencia: "urgente" });
+  const c = item({ titulo: "c", valorEstimado: 1500 });
+  const d = item({ titulo: "d", valorEstimado: 0 });
+  const e = item({ titulo: "e", valorEstimado: "" });
+  const f = item({ titulo: "f" });
+  const feito = item({ titulo: "feito", valorEstimado: 10, feito: true });
+  const sub = item({ titulo: "sub", valorEstimado: 10, paiId: a.id });
+  const r = comprasPossiveis([a, b, c, d, e, f, feito, sub], 1000);
+  assert.deepEqual(r.cabem.map((i) => i.titulo), ["b", "a"]);
+  assert.deepEqual(r.faltam.map(({ item: i, falta }) => [i.titulo, falta]), [["c", 500]]);
+  assert.deepEqual(r.semValor.map((i) => i.titulo).sort(), ["d", "e", "f"]);
+});
+
+test("comprasPossiveis com sobra negativa e sem orçamento", () => {
+  const a = item({ valorEstimado: 50 });
+  assert.deepEqual(comprasPossiveis([a], -100).faltam.map((x) => x.falta), [150]);
+  const semOrc = comprasPossiveis([a, item()], null);
+  assert.equal(semOrc.cabem.length + semOrc.faltam.length, 0);
+  assert.equal(semOrc.semValor.length, 2);
+});
+
+test("prioridadesCasa ordena por urgência e criação, ignora feitos e subitens", () => {
+  const x = item({ titulo: "x", urgencia: "quando_der" });
+  const y = item({ titulo: "y" });
+  const z = item({ titulo: "z", urgencia: "urgente" });
+  const w = item({ titulo: "w", urgencia: "logo" });
+  const feito = item({ titulo: "feito", urgencia: "urgente", feito: true });
+  const sub = item({ titulo: "sub", urgencia: "urgente", paiId: x.id });
+  assert.deepEqual(prioridadesCasa([x, y, z, w, feito, sub], 3).map((i) => i.titulo), ["z", "w", "y"]);
 });
