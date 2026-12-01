@@ -338,3 +338,8 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .comodo-nome { flex: 1; font-weight: 600; }
 .comodo-n { color: var(--suave); font-size: 15px; }
 .comodos-nada { color: var(--suave); font-size: 16px; }
+
+/* Diálogos (nova lista, renomear, apagar) */
+.dialogo-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.lg-perigo { min-height: 52px; padding: 0 22px; border-radius: var(--raio); font-weight: 700; background: var(--perigo); color: var(--fundo); }
+.folha-painel.centro { top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); border-radius: var(--raio-grande); animation: none; }

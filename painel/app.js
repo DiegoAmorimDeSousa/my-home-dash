@@ -7,7 +7,7 @@ import {
   dmgInfoFor, applyDamageToBoss, healBoss, processRollover, getBossState, todayStr,
 } from "../modulos/tarefas/js/store.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
-import { CIDADE, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
+import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel, fecharFolha } from "./casa/tela.js";
 import { pontuacaoComodos } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
@@ -34,16 +34,9 @@ const CLIMA = [
 ];
 const climaDe = (cod) => CLIMA.find(([cods]) => cods.includes(cod)) || [[], "🌡️", ""];
 
-let coordenadas = null;
 async function atualizarClima() {
   try {
-    if (!coordenadas) {
-      const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=${encodeURIComponent(CIDADE)}`).then((r) => r.json());
-      const lugar = g.results?.[0];
-      if (!lugar) throw new Error(`cidade não encontrada: ${CIDADE}`);
-      coordenadas = { lat: lugar.latitude, lon: lugar.longitude, nome: lugar.name };
-    }
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coordenadas.lat}&longitude=${coordenadas.lon}`
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LOCAL_CLIMA.lat}&longitude=${LOCAL_CLIMA.lon}`
       + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
       + "&timezone=auto&forecast_days=4";
     const c = await fetch(url).then((r) => r.json());

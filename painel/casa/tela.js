@@ -27,10 +27,10 @@ const gastoDoItem = (item) => somaGastos(item.gastos, estado.valores)
   + subitensDe(item.id).reduce((s, sub) => s + somaGastos(sub.gastos, estado.valores), 0);
 
 // ── FOLHA (painel que sobe de baixo) ──
-export function abrirFolha(html) {
+export function abrirFolha(html, { centro = false } = {}) {
   const f = $("folha");
   f.innerHTML = `<div class="folha-fundo" onclick="casa.fecharFolha()"></div>
-    <div class="folha-painel" role="dialog" aria-modal="true">
+    <div class="folha-painel${centro ? " centro" : ""}" role="dialog" aria-modal="true">
       <button class="folha-fechar" onclick="casa.fecharFolha()" aria-label="Fechar">✕</button>
       <div id="folha-conteudo">${html}</div>
     </div>`;
@@ -45,6 +45,41 @@ export function fecharFolha() {
   aoFecharFolha.clear();
 }
 export const quandoFecharFolha = (fn) => aoFecharFolha.add(fn);
+
+// Diálogos no visual do painel (no lugar de prompt/confirm do navegador).
+// Fechar a folha (✕, fundo, troca de aba) conta como cancelar.
+export function pedirTexto({ titulo, rotulo, valor = "", botao = "Salvar", dica = "" }) {
+  return new Promise((resolve) => {
+    let respondido = false;
+    abrirFolha(`<h3>${esc(titulo)}</h3>
+      <form class="dialogo" onsubmit="event.preventDefault(); casa._responder(this.texto.value)">
+        <label class="casa-campo"><span>${esc(rotulo)}</span>
+          <input name="texto" type="text" maxlength="80" autocomplete="off" value="${esc(valor)}" placeholder="${esc(dica)}" required></label>
+        <div class="dialogo-acoes">
+          <button type="button" class="lg-secundario" onclick="casa.fecharFolha()">Cancelar</button>
+          <button type="submit" class="lg-principal">${esc(botao)}</button>
+        </div>
+      </form>`, { centro: true });
+    window.casa._responder = (texto) => { respondido = true; fecharFolha(); resolve(texto.trim() || null); };
+    quandoFecharFolha(() => { if (!respondido) resolve(null); });
+    const input = document.querySelector("#folha input[name=texto]");
+    input.focus(); input.select();
+  });
+}
+
+export function confirmar({ titulo, texto, botao = "Confirmar" }) {
+  return new Promise((resolve) => {
+    let respondido = false;
+    abrirFolha(`<h3>${esc(titulo)}</h3>
+      <p class="lg-sub">${esc(texto)}</p>
+      <div class="dialogo-acoes">
+        <button class="lg-secundario" onclick="casa.fecharFolha()">Cancelar</button>
+        <button class="lg-perigo" onclick="casa._confirmar()">${esc(botao)}</button>
+      </div>`, { centro: true });
+    window.casa._confirmar = () => { respondido = true; fecharFolha(); resolve(true); };
+    quandoFecharFolha(() => { if (!respondido) resolve(false); });
+  });
+}
 
 // Substituído na Task 4: chamado só ao MARCAR um item/subitem.
 export let aoMarcarFeito = () => {};
@@ -217,19 +252,24 @@ window.casa = {
   fecharFolha,
   escolher(id) { listaAtual = id; localStorage.setItem(CHAVE_LISTA, id); renderAba(); },
   async novaLista() {
-    const nome = prompt("Nome da lista (ex: Reformas, Compras, Presentes de Natal):");
-    if (!nome?.trim()) return;
-    try { listaAtual = await criarLista(nome); localStorage.setItem(CHAVE_LISTA, listaAtual); } catch (e) { falhou(e); }
+    const nome = await pedirTexto({ titulo: "Nova lista", rotulo: "Nome", dica: "Reformas, Compras, Presentes de Natal…", botao: "Criar lista" });
+    if (!nome) return;
+    try { listaAtual = await criarLista(nome); localStorage.setItem(CHAVE_LISTA, listaAtual); renderAba(); } catch (e) { falhou(e); }
   },
   async renomear(id) {
     const lista = estado.listas.find((l) => l.id === id);
-    const nome = prompt("Novo nome da lista:", lista?.nome || "");
-    if (nome?.trim()) renomearLista(id, nome).catch(falhou);
+    const nome = await pedirTexto({ titulo: "Renomear lista", rotulo: "Nome", valor: lista?.nome || "", botao: "Salvar" });
+    if (nome && nome !== lista?.nome) renomearLista(id, nome).catch(falhou);
   },
   async apagarLista(id) {
     const lista = estado.listas.find((l) => l.id === id);
     const n = estado.itens.filter((i) => i.listaId === id).length;
-    if (!confirm(`Apagar a lista "${lista?.nome}" e os ${n} itens dela? Os gastos ligados continuam nas Finanças.`)) return;
+    const ok = await confirmar({
+      titulo: `Apagar "${lista?.nome}"?`,
+      texto: `${n ? `Os ${n} itens dela também serão apagados. ` : ""}Os gastos ligados continuam nas Finanças.`,
+      botao: "Apagar lista",
+    });
+    if (!ok) return;
     try {
       await apagarLista(id, estado.itens);
       listaAtual = estado.listas.find((l) => l.id !== id)?.id || null;
@@ -270,8 +310,13 @@ window.casa = {
   async apagarItem(id) {
     const item = estado.itens.find((i) => i.id === id);
     const n = subitensDe(id).length;
-    if (!confirm(`Apagar "${item?.titulo}"${n ? ` e ${n} subite${n === 1 ? "m" : "ns"}` : ""}?`)) return;
-    try { await apagarItem(id, estado.itens); fecharFolha(); } catch (e) { falhou(e); }
+    const ok = await confirmar({
+      titulo: `Apagar "${item?.titulo}"?`,
+      texto: `${n ? `Os ${n} subite${n === 1 ? "m" : "ns"} também serão apagados. ` : ""}Os gastos ligados continuam nas Finanças.`,
+      botao: "Apagar item",
+    });
+    if (!ok) { if (item) abrirEdicao(item); return; } // volta pra edição
+    try { await apagarItem(id, estado.itens); } catch (e) { falhou(e); }
   },
   desligar(itemId, gastoId) { desligarGasto(itemId, gastoId).catch(falhou); },
 };

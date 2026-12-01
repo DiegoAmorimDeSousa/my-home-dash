@@ -1,7 +1,8 @@
 // Ajustes do painel que dependem da casa de vocês.
 
-// Cidade da previsão do tempo (Open-Meteo, grátis e sem cadastro).
-export const CIDADE = "São Paulo";
+// Local da previsão do tempo (Open-Meteo, grátis e sem cadastro).
+// Coordenadas fixas: "São José" sozinho existe em vários estados.
+export const LOCAL_CLIMA = { nome: "São José - SC", lat: -27.6136, lon: -48.6366 };
 
 // Depois de quantos minutos sem tocar na tela o painel volta pro Início.
 export const VOLTAR_INICIO_MIN = 3;
