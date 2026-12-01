@@ -48,6 +48,9 @@
       <iframe class="modulo" id="frame-boss" data-src="modulos/tarefas/boss.html?frameId=frame-boss" title="Boss"></iframe>
       <iframe class="modulo" id="frame-tarefas" data-src="modulos/tarefas/tarefas.html?frameId=frame-tarefas" title="Tarefas"></iframe>
     </section>
+    <section class="vista" id="vista-casa" aria-label="Casa">
+      <div class="bloco"><p class="carregando">Carregando listas…</p></div>
+    </section>
     <section class="vista" id="vista-financas" aria-label="Finanças">
       <iframe class="modulo" id="frame-financas" data-src="modulos/financas/financas.html?frameId=frame-financas" title="Finanças"></iframe>
     </section>
@@ -65,6 +68,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
       Tarefas
     </button>
+    <button class="aba" data-vista="casa" onclick="irPara('casa')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5 10v10h14V10M10 20v-5h4v5"/></svg>
+      Casa
+    </button>
     <button class="aba" data-vista="financas" onclick="irPara('financas')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg>
       Finanças
@@ -75,6 +82,8 @@
     </button>
   </nav>
 </div>
+
+<div id="folha" class="folha"></div>
 
 <script type="module" src="painel/app.js"></script>
 </body>

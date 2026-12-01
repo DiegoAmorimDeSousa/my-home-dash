@@ -21,9 +21,12 @@ export function ouvirGastosRecentes(dias, cb) {
   return onSnapshot(q, (s) => cb(comId(s)), console.error);
 }
 
+// cb(valorPorId: Map<id, number>, gastoPorId: Map<id, transação>)
 export function ouvirValoresGastos(cb) {
-  return onSnapshot(collection(db, "transacoes"),
-    (s) => cb(new Map(s.docs.map((d) => [d.id, Number(d.data().valor) || 0]))), console.error);
+  return onSnapshot(collection(db, "transacoes"), (s) => {
+    const gastos = comId(s);
+    cb(new Map(gastos.map((g) => [g.id, Number(g.valor) || 0])), new Map(gastos.map((g) => [g.id, g])));
+  }, console.error);
 }
 
 // ── listas ──

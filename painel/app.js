@@ -8,6 +8,7 @@ import {
 } from "../modulos/tarefas/js/store.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { CIDADE, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
+import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -70,6 +71,7 @@ window.irPara = function (vista) {
   vistaAtual = vista;
   document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("ativa", v.id === `vista-${vista}`));
   document.querySelectorAll(".aba").forEach((b) => b.classList.toggle("ativa", b.dataset.vista === vista));
+  casaVisivel(vista === "casa");
   // Carrega o módulo só na primeira vez que a aba abre (economiza leituras do banco).
   document.querySelectorAll(`#vista-${vista} iframe[data-src]`).forEach((f) => {
     if (!f.getAttribute("src")) f.src = f.dataset.src;
@@ -227,6 +229,7 @@ function ouvirFutebol() {
 // ── INÍCIO ──────────────────────────────────────────────────────────────────
 iniciarTarefas();
 entrar().then(() => {
+  iniciarCasa();
   ouvirGastosDoMes();
   ouvirFutebol();
   // Mês novo com o painel aberto: troca a consulta.
