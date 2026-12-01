@@ -9,6 +9,7 @@ import {
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { CIDADE, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
+import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
