@@ -7,4 +7,4 @@ export const CIDADE = "São Paulo";
 export const VOLTAR_INICIO_MIN = 3;
 
 // Divisão do futebol mostrada no Início.
-export const FUTEBOL_RESUMO = { pais: "Brasil", divisao: "A", quantos: 6 };
+export const FUTEBOL_RESUMO = { pais: "Brasil", divisao: "A", quantos: 4 };

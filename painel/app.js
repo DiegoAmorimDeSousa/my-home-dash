@@ -9,6 +9,7 @@ import {
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { CIDADE, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
+import { pontuacaoComodos } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
 
 const $ = (id) => document.getElementById(id);
@@ -227,10 +228,24 @@ function ouvirFutebol() {
   });
 }
 
+// ── CÔMODOS QUE PEDEM ATENÇÃO ───────────────────────────────────────────────
+function renderComodos({ itens, erro }) {
+  if (erro) { $("comodos").innerHTML = '<p class="erro">Não consegui ler as listas da casa.</p>'; return; }
+  const top = pontuacaoComodos(itens).slice(0, 3);
+  const abertos = itens.filter((i) => !i.paiId && !i.feito).length;
+  const titulo = '<div class="titulo-bloco"><h2>Cômodos que pedem atenção</h2></div>';
+  if (!abertos) { $("comodos").innerHTML = `${titulo}<p class="comodos-nada">Nada pendente na casa</p>`; return; }
+  if (!top.length) { $("comodos").innerHTML = `${titulo}<p class="comodos-nada">${abertos} ite${abertos === 1 ? "m aberto" : "ns abertos"} na casa</p>`; return; }
+  $("comodos").innerHTML = `${titulo}<div class="comodos-lista">${top.map((c) => `
+    <div class="comodo"><span class="comodo-nome">${esc(c.comodo)}</span>
+      ${c.urgente ? '<span class="casa-selo urgente">Urgente</span>' : ""}
+      <span class="comodo-n">${c.abertos} aberto${c.abertos === 1 ? "" : "s"}</span></div>`).join("")}</div>`;
+}
+
 // ── INÍCIO ──────────────────────────────────────────────────────────────────
 iniciarTarefas();
 entrar().then(() => {
-  iniciarCasa();
+  iniciarCasa({ aoMudar: renderComodos });
   ouvirGastosDoMes();
   ouvirFutebol();
   // Mês novo com o painel aberto: troca a consulta.
