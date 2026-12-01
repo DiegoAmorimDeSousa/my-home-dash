@@ -414,3 +414,27 @@ body.is-compact .mes-list {
   .ng-linha .ng-desc { grid-column: 1 / -1; order: -1; }
   .ng-remover { grid-column: 3; }
 }
+
+/* ── DÁ PRA COMPRAR? ── */
+.orc-compras { margin-top: 15px; }
+.cp-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.cp-explica { font-size: 0.78rem; color: #9ca2cc; margin-top: 4px; }
+.cp-sobra { font-weight: 800; font-size: 1.6rem; color: #5ee0b0; text-align: right; line-height: 1.1; }
+.cp-sobra.neg { color: #ff6f7d; }
+.cp-sobra small { display: block; font-size: 0.72rem; font-weight: 500; color: #9ca2cc; }
+.cp-secao { margin-top: 12px; }
+.cp-secao-titulo { font-size: 0.75rem; font-weight: 700; color: #9ca2cc; margin-bottom: 6px; }
+.cp-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bg); margin-bottom: 6px; }
+.cp-linha.cabe { box-shadow: inset 3px 0 0 #5ee0b0; }
+.cp-linha.falta { box-shadow: inset 3px 0 0 #ffb547; }
+.cp-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cp-titulo { font-weight: 600; font-size: 0.92rem; }
+.cp-meta { display: flex; gap: 8px; align-items: center; font-size: 0.75rem; color: #9ca2cc; }
+.cp-selo { font-weight: 700; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; }
+.cp-selo.urgente { background: rgba(255,111,125,0.2); color: #ff6f7d; }
+.cp-selo.logo { background: rgba(255,181,71,0.2); color: #ffb547; }
+.cp-selo.quando_der { background: rgba(255,255,255,0.06); color: #9ca2cc; }
+.cp-direita { text-align: right; flex: none; }
+.cp-direita b { display: block; font-size: 0.95rem; }
+.cp-direita small { font-size: 0.72rem; color: #9ca2cc; }
+.cp-linha.falta .cp-direita small { color: #ffb547; }

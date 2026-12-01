@@ -39,7 +39,7 @@ async function atualizarClima() {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${LOCAL_CLIMA.lat}&longitude=${LOCAL_CLIMA.lon}`
       + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
       + "&timezone=auto&forecast_days=4";
-    const c = await fetch(url).then((r) => r.json());
+    const c = await fetch(url).then((r) => { if (!r.ok) throw new Error(`Open-Meteo ${r.status}`); return r.json(); });
     const [, icone, texto] = climaDe(c.current.weather_code);
     const d = c.daily;
     const dias = d.time.slice(1, 4).map((dia, i) => {
@@ -53,8 +53,9 @@ async function atualizarClima() {
       <div>${texto}<br>${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°${chuva >= 30 ? ` · chuva ${chuva}%` : ""}</div>
       <div class="clima-dias">${dias}</div>`;
   } catch (e) {
+    // Mantém a última previsão na tela e tenta de novo em 2 minutos.
     console.error("Clima:", e);
-    $("clima").textContent = "";
+    setTimeout(atualizarClima, 2 * 60 * 1000);
   }
 }
 atualizarClima();

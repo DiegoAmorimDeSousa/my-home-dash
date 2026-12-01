@@ -8,6 +8,7 @@ import {
   PESSOAS, r2, idMes, novoId, clonar,
   orcDocVazio, orcDocPlanilha, orcCopiaDe, calcularOrcamento,
 } from "./calculo.js";
+import { renderCompras } from "./compras.js";
 
 // exposto pra conferir contas pelo console do navegador
 window.calcularOrcamento = calcularOrcamento;
@@ -222,5 +223,6 @@ export function renderOrcamento() {
       </div>`;
   }).join("");
 
+  renderCompras(d);
   enviarAltura();
 }

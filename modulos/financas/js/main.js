@@ -12,6 +12,7 @@ import { db, entrar, collection, query, orderBy, onSnapshot } from "../../../sha
 import { enviarAltura } from "./estado.js";
 import { renderTudo } from "./visao-geral.js";
 import { receberOrcamento, renderOrcamento } from "./orcamento/orcamento.js";
+import { receberItens } from "./orcamento/compras.js";
 import "./novos-gastos.js"; // botão "Inserir gastos" (registra os handlers do HTML)
 
 // ── abas ──
@@ -43,6 +44,13 @@ async function iniciar() {
       console.error("Erro lendo Firestore:", err);
       document.getElementById("top3-list").innerHTML = '<div class="top3-vazio">Erro ao ler o banco</div>';
     }
+  );
+
+  // Itens das listas da Casa, pro card "Dá pra comprar?" em Contas do mês.
+  onSnapshot(
+    collection(db, "itens"),
+    (snapshot) => receberItens(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    (err) => { console.error("Erro lendo itens da casa:", err); }
   );
 
   onSnapshot(
