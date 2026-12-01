@@ -8,7 +8,7 @@ import {
 } from "../modulos/tarefas/js/store.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { CIDADE, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
-import { iniciarCasa, casaVisivel } from "./casa/tela.js";
+import { iniciarCasa, casaVisivel, fecharFolha } from "./casa/tela.js";
 import { pontuacaoComodos } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
 
@@ -70,6 +70,8 @@ setInterval(atualizarClima, 30 * 60 * 1000);
 // ── NAVEGAÇÃO ───────────────────────────────────────────────────────────────
 let vistaAtual = "inicio";
 window.irPara = function (vista) {
+  // Trocar de aba (inclusive a volta automática pro Início) fecha qualquer folha aberta.
+  if (vista !== vistaAtual && document.getElementById("folha")?.classList.contains("aberta")) fecharFolha();
   vistaAtual = vista;
   document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("ativa", v.id === `vista-${vista}`));
   document.querySelectorAll(".aba").forEach((b) => b.classList.toggle("ativa", b.dataset.vista === vista));
