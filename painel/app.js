@@ -3,15 +3,15 @@
 // Tarefas e Casa são abas nativas; Finanças e Futebol abrem o módulo num iframe.
 import { db, entrar, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
 import {
-  iniciarStore, onStoreChange, getOwners, getTasks, isTaskDone, setTaskDone,
-  dmgInfoFor, applyDamageToBoss, healBoss, processRollover, getBossState, todayStr,
+  iniciarStore, onStoreChange, getOwners, exportState, processRollover, getBossState, todayStr,
 } from "./tarefas/store.js";
+import { DOIS, tarefasDoDia, contagemDoDia } from "./tarefas/logica.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
-import { iniciarTarefasAba, tarefasVisivel } from "./tarefas/tela.js";
+import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
-import { esc, brl } from "./util.js";
+import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
 
@@ -95,7 +95,6 @@ setInterval(() => {
 
 // ── TAREFAS DE HOJE ─────────────────────────────────────────────────────────
 const CLASSE_PESSOA = { Diego: "diego", Beatriz: "bia" };
-const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
 function anel(feitas, total) {
   const r = 24, c = 2 * Math.PI * r;
@@ -106,41 +105,65 @@ function anel(feitas, total) {
   </svg>`;
 }
 
-function renderHoje() {
-  const hoje = todayStr();
-  $("hoje-pessoas").innerHTML = getOwners().map((dono) => {
-    const tarefas = getTasks(dono).slice().sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99"));
-    const feitas = tarefas.filter((t) => isTaskDone(dono, t.id, hoje)).length;
-    const completa = tarefas.length > 0 && feitas === tarefas.length;
-    const linhas = tarefas.map((t) => {
-      const feita = isTaskDone(dono, t.id, hoje);
-      return `<button class="tarefa ${feita ? "feita" : ""}" onclick="marcarTarefa('${dono}','${t.id}')" aria-pressed="${feita}">
-        <span class="caixa">${CHECK}</span>
-        <span class="tarefa-texto"><span class="tarefa-nome">${esc(t.nome)}</span>${t.hora ? `<span class="tarefa-hora">${esc(t.hora)}</span>` : ""}</span>
-      </button>`;
-    }).join("");
-    const conta = !tarefas.length ? "Nenhuma tarefa"
-      : completa ? "Tudo feito hoje!" : `${feitas} de ${tarefas.length} feitas`;
-    return `<div class="pessoa ${CLASSE_PESSOA[dono] || ""} ${completa ? "completa" : ""}">
-      <div class="pessoa-topo">${anel(feitas, tarefas.length)}
-        <div><div class="pessoa-nome">${esc(dono)}</div><div class="pessoa-conta">${conta}</div></div>
-      </div>
-      <div class="lista">${linhas || '<p class="lista-vazia">Cadastre tarefas na aba Tarefas.</p>'}</div>
-    </div>`;
-  }).join("");
+// Pendentes primeiro; feitas recolhidas num "✓ N feitas" que abre ao tocar.
+const feitasAbertas = new Set();
+
+function linhaHoje(lista, { task, feita, atraso, por }) {
+  const meta = [
+    task.hora ? esc(task.hora) : "",
+    selosHtml({ task, atraso }),
+    feita && por ? `<span class="tf-por">${esc(por === "Beatriz" ? "Bia" : por)}</span>` : "",
+  ].join("");
+  return `<button class="tarefa ${feita ? "feita" : ""}" onclick="marcarTarefa('${lista}','${task.id}')" aria-pressed="${feita}">
+    <span class="caixa">${CHECK}</span>
+    <span class="tarefa-texto"><span class="tarefa-nome">${esc(task.nome)}</span>${meta ? `<span class="tarefa-hora">${meta}</span>` : ""}</span>
+  </button>`;
 }
 
-window.marcarTarefa = async function (dono, id) {
-  const tarefa = getTasks(dono).find((t) => t.id === id);
-  if (!tarefa) return;
-  const marcando = !isTaskDone(dono, id, todayStr());
-  setTaskDone(dono, id, marcando, todayStr());
+function listaHoje(st, lista, hoje) {
+  const linhas = tarefasDoDia(st, lista, hoje);
+  const pendentes = linhas.filter((l) => !l.feita);
+  const feitas = linhas.filter((l) => l.feita);
+  const aberta = feitasAbertas.has(lista);
+  return `${pendentes.map((l) => linhaHoje(lista, l)).join("")}
+    ${feitas.length ? `<button class="hoje-feitas" onclick="alternarFeitas('${lista}')" aria-expanded="${aberta}">✓ ${feitas.length} feita${feitas.length === 1 ? "" : "s"} <span>${aberta ? "esconder" : "ver"}</span></button>` : ""}
+    ${aberta ? feitas.map((l) => linhaHoje(lista, l)).join("") : ""}`;
+}
+
+function renderHoje() {
+  const hoje = todayStr();
+  const st = exportState();
+  const pessoas = getOwners().map((dono) => {
+    const { feitas, total } = contagemDoDia(st, dono, hoje);
+    const completa = total > 0 && feitas === total;
+    const conta = !total ? "Nenhuma tarefa hoje" : completa ? "Tudo feito hoje!" : `${feitas} de ${total} feitas`;
+    return `<div class="pessoa ${CLASSE_PESSOA[dono] || ""} ${completa ? "completa" : ""}">
+      <div class="pessoa-topo">${anel(feitas, total)}
+        <div><div class="pessoa-nome">${esc(dono)}</div><div class="pessoa-conta">${conta}</div></div>
+      </div>
+      <div class="lista">${total ? listaHoje(st, dono, hoje) : '<p class="lista-vazia">Cadastre tarefas na aba Tarefas.</p>'}</div>
+    </div>`;
+  }).join("");
+  let dois = "";
+  if ((st.tasks[DOIS] || []).length) {
+    const { feitas, total } = contagemDoDia(st, DOIS, hoje);
+    dois = `<div class="pessoa dois hoje-dois">
+      <div class="hoje-dois-topo"><span class="pessoa-nome">Dos dois</span>
+        <span class="pessoa-conta">${!total ? "Nada pra hoje" : feitas === total ? "Tudo feito hoje!" : `${feitas} de ${total} feitas`}</span></div>
+      <div class="lista">${listaHoje(st, DOIS, hoje)}</div>
+    </div>`;
+  }
+  $("hoje-pessoas").innerHTML = dois + pessoas;
+}
+
+window.alternarFeitas = function (lista) {
+  if (feitasAbertas.has(lista)) feitasAbertas.delete(lista); else feitasAbertas.add(lista);
   renderHoje();
-  const { dano } = dmgInfoFor(tarefa.dano);
-  try {
-    if (marcando) await applyDamageToBoss(dano);
-    else await healBoss(dano);
-  } catch (e) { console.error("Boss:", e); }
+};
+
+window.marcarTarefa = async function (lista, id) {
+  await marcarComPergunta(lista, id, todayStr());
+  renderHoje();
 };
 
 function renderBoss() {
