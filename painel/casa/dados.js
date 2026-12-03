@@ -57,8 +57,9 @@ export function apagarItem(id, itens) {
   itens.filter((i) => i.paiId === id).forEach((i) => lote.delete(doc(db, "itens", i.id)));
   return lote.commit();
 }
-export const marcarFeito = (id, feito) =>
-  updateDoc(doc(db, "itens", id), { feito, feitoEm: feito ? Timestamp.now() : null });
+// danoBoss: quanto o item tirou do boss ao ser marcado (pra devolver o mesmo ao desmarcar).
+export const marcarFeito = (id, feito, danoBoss = null) =>
+  updateDoc(doc(db, "itens", id), { feito, feitoEm: feito ? Timestamp.now() : null, danoBoss: feito ? danoBoss : null });
 export const ligarGastos = (itemId, ids) => updateDoc(doc(db, "itens", itemId), { gastos: arrayUnion(...ids) });
 export const desligarGasto = (itemId, gastoId) => updateDoc(doc(db, "itens", itemId), { gastos: arrayRemove(gastoId) });
 

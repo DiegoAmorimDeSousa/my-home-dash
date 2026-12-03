@@ -6,6 +6,8 @@ import {
   criarItem, atualizarItem, apagarItem, marcarFeito, desligarGasto,
 } from "./dados.js";
 import { esc, brl, CHECK } from "../util.js";
+import { danoCasa } from "../tarefas/logica.js";
+import { applyDamageToBoss, healBoss } from "../tarefas/store.js";
 import { abrirFolha, fecharFolha, quandoFecharFolha, sempreQueFechar, pedirTexto, confirmar } from "../folha.js";
 
 const COMODOS_SUGERIDOS = ["Sala", "Cozinha", "Quarto", "Banheiro", "Garagem", "Área de serviço", "Varanda", "Escritório"];
@@ -245,10 +247,16 @@ window.casa = {
     const item = estado.itens.find((i) => i.id === id);
     if (!item) return;
     const marcando = !item.feito;
+    const deTopo = !item.paiId; // subitens não batem no boss
+    const dano = marcando && deTopo ? danoCasa(item.urgencia) : null;
     try {
-      await marcarFeito(id, marcando);
+      await marcarFeito(id, marcando, dano);
       if (marcando) aoMarcarFeito(item);
-    } catch (e) { falhou(e); }
+    } catch (e) { falhou(e); return; }
+    try {
+      if (dano) await applyDamageToBoss(dano);
+      else if (!marcando && Number(item.danoBoss) > 0) await healBoss(Number(item.danoBoss));
+    } catch (e) { console.error("Boss:", e); }
   },
   editar(id) { const item = estado.itens.find((i) => i.id === id); if (item) abrirEdicao(item); },
   campo(id, campo, valor) {
