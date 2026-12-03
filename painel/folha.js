@@ -1,0 +1,82 @@
+// Folha (painel que sobe de baixo, ou centralizado) e diálogos no visual do
+// painel, no lugar de alert/confirm/prompt do navegador. Usado pela Casa e
+// pelas Tarefas. Fechar a folha (✕, fundo, troca de aba) conta como cancelar.
+import { esc } from "./util.js";
+
+const $ = (id) => document.getElementById(id);
+const umaVez = new Set();
+const sempre = new Set();
+
+export function abrirFolha(html, { centro = false } = {}) {
+  const f = $("folha");
+  f.innerHTML = `<div class="folha-fundo" onclick="folha.fechar()"></div>
+    <div class="folha-painel${centro ? " centro" : ""}" role="dialog" aria-modal="true">
+      <button class="folha-fechar" onclick="folha.fechar()" aria-label="Fechar">✕</button>
+      <div id="folha-conteudo">${html}</div>
+    </div>`;
+  f.classList.add("aberta");
+}
+
+export function fecharFolha() {
+  $("folha").classList.remove("aberta");
+  $("folha").innerHTML = "";
+  sempre.forEach((fn) => fn());
+  const fns = [...umaVez];
+  umaVez.clear();
+  fns.forEach((fn) => fn());
+}
+
+export const folhaAberta = () => $("folha")?.classList.contains("aberta") || false;
+// Chamada no próximo fechamento só.
+export const quandoFecharFolha = (fn) => umaVez.add(fn);
+// Chamada em todo fechamento.
+export const sempreQueFechar = (fn) => sempre.add(fn);
+
+export function pedirTexto({ titulo, rotulo, valor = "", botao = "Salvar", dica = "" }) {
+  return new Promise((resolve) => {
+    let respondido = false;
+    abrirFolha(`<h3>${esc(titulo)}</h3>
+      <form class="dialogo" onsubmit="event.preventDefault(); folha._responder(this.texto.value)">
+        <label class="casa-campo"><span>${esc(rotulo)}</span>
+          <input name="texto" type="text" maxlength="80" autocomplete="off" value="${esc(valor)}" placeholder="${esc(dica)}" required></label>
+        <div class="dialogo-acoes">
+          <button type="button" class="lg-secundario" onclick="folha.fechar()">Cancelar</button>
+          <button type="submit" class="lg-principal">${esc(botao)}</button>
+        </div>
+      </form>`, { centro: true });
+    window.folha._responder = (texto) => { respondido = true; fecharFolha(); resolve(texto.trim() || null); };
+    quandoFecharFolha(() => { if (!respondido) resolve(null); });
+    const input = document.querySelector("#folha input[name=texto]");
+    input.focus(); input.select();
+  });
+}
+
+export function confirmar({ titulo, texto, botao = "Confirmar" }) {
+  return new Promise((resolve) => {
+    let respondido = false;
+    abrirFolha(`<h3>${esc(titulo)}</h3>
+      <p class="lg-sub">${esc(texto)}</p>
+      <div class="dialogo-acoes">
+        <button class="lg-secundario" onclick="folha.fechar()">Cancelar</button>
+        <button class="lg-perigo" onclick="folha._confirmar()">${esc(botao)}</button>
+      </div>`, { centro: true });
+    window.folha._confirmar = () => { respondido = true; fecharFolha(); resolve(true); };
+    quandoFecharFolha(() => { if (!respondido) resolve(false); });
+  });
+}
+
+// Botões grandes, um por opção. Resolve com o valor escolhido ou null.
+export function escolher({ titulo, texto = "", opcoes }) {
+  return new Promise((resolve) => {
+    let respondido = false;
+    abrirFolha(`<h3>${esc(titulo)}</h3>
+      ${texto ? `<p class="lg-sub">${esc(texto)}</p>` : ""}
+      <div class="escolha">${opcoes.map((o, i) =>
+        `<button class="escolha-opcao ${esc(o.classe || "")}" onclick="folha._escolher(${i})">${esc(o.rotulo)}</button>`).join("")}
+      </div>`, { centro: true });
+    window.folha._escolher = (i) => { respondido = true; fecharFolha(); resolve(opcoes[i].valor); };
+    quandoFecharFolha(() => { if (!respondido) resolve(null); });
+  });
+}
+
+window.folha = { fechar: fecharFolha };

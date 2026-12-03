@@ -5,81 +5,29 @@ import {
   ouvirCasa, ouvirValoresGastos, criarLista, renomearLista, apagarLista,
   criarItem, atualizarItem, apagarItem, marcarFeito, desligarGasto,
 } from "./dados.js";
+import { esc, brl, CHECK } from "../util.js";
+import { abrirFolha, fecharFolha, quandoFecharFolha, sempreQueFechar, pedirTexto, confirmar } from "../folha.js";
 
 const COMODOS_SUGERIDOS = ["Sala", "Cozinha", "Quarto", "Banheiro", "Garagem", "Área de serviço", "Varanda", "Escritório"];
 const URGENCIAS = [["urgente", "Urgente"], ["logo", "Logo"], ["quando_der", "Quando der"], [null, "Nenhuma"]];
 const CHAVE_LISTA = "casa_lista";
 
 const $ = (id) => document.getElementById(id);
-export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataCurta = (ts) => (ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : null)?.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) || "";
-const CHECK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
 export const estado = { listas: [], itens: [], valores: new Map(), gastos: new Map(), carregado: false };
 let listaAtual = localStorage.getItem(CHAVE_LISTA);
 let itemAberto = null; // id do item com a folha de edição aberta
 let pararValores = null;
+sempreQueFechar(() => { itemAberto = null; });
 
 const subitensDe = (id) => estado.itens.filter((i) => i.paiId === id)
   .sort((a, b) => (a.criadoEm?.toMillis?.() || 0) - (b.criadoEm?.toMillis?.() || 0));
 const gastoDoItem = (item) => somaGastos(item.gastos, estado.valores)
   + subitensDe(item.id).reduce((s, sub) => s + somaGastos(sub.gastos, estado.valores), 0);
 
-// ── FOLHA (painel que sobe de baixo) ──
-export function abrirFolha(html, { centro = false } = {}) {
-  const f = $("folha");
-  f.innerHTML = `<div class="folha-fundo" onclick="casa.fecharFolha()"></div>
-    <div class="folha-painel${centro ? " centro" : ""}" role="dialog" aria-modal="true">
-      <button class="folha-fechar" onclick="casa.fecharFolha()" aria-label="Fechar">✕</button>
-      <div id="folha-conteudo">${html}</div>
-    </div>`;
-  f.classList.add("aberta");
-}
-const aoFecharFolha = new Set();
-export function fecharFolha() {
-  $("folha").classList.remove("aberta");
-  $("folha").innerHTML = "";
-  itemAberto = null;
-  aoFecharFolha.forEach((fn) => fn());
-  aoFecharFolha.clear();
-}
-export const quandoFecharFolha = (fn) => aoFecharFolha.add(fn);
-
-// Diálogos no visual do painel (no lugar de prompt/confirm do navegador).
-// Fechar a folha (✕, fundo, troca de aba) conta como cancelar.
-export function pedirTexto({ titulo, rotulo, valor = "", botao = "Salvar", dica = "" }) {
-  return new Promise((resolve) => {
-    let respondido = false;
-    abrirFolha(`<h3>${esc(titulo)}</h3>
-      <form class="dialogo" onsubmit="event.preventDefault(); casa._responder(this.texto.value)">
-        <label class="casa-campo"><span>${esc(rotulo)}</span>
-          <input name="texto" type="text" maxlength="80" autocomplete="off" value="${esc(valor)}" placeholder="${esc(dica)}" required></label>
-        <div class="dialogo-acoes">
-          <button type="button" class="lg-secundario" onclick="casa.fecharFolha()">Cancelar</button>
-          <button type="submit" class="lg-principal">${esc(botao)}</button>
-        </div>
-      </form>`, { centro: true });
-    window.casa._responder = (texto) => { respondido = true; fecharFolha(); resolve(texto.trim() || null); };
-    quandoFecharFolha(() => { if (!respondido) resolve(null); });
-    const input = document.querySelector("#folha input[name=texto]");
-    input.focus(); input.select();
-  });
-}
-
-export function confirmar({ titulo, texto, botao = "Confirmar" }) {
-  return new Promise((resolve) => {
-    let respondido = false;
-    abrirFolha(`<h3>${esc(titulo)}</h3>
-      <p class="lg-sub">${esc(texto)}</p>
-      <div class="dialogo-acoes">
-        <button class="lg-secundario" onclick="casa.fecharFolha()">Cancelar</button>
-        <button class="lg-perigo" onclick="casa._confirmar()">${esc(botao)}</button>
-      </div>`, { centro: true });
-    window.casa._confirmar = () => { respondido = true; fecharFolha(); resolve(true); };
-    quandoFecharFolha(() => { if (!respondido) resolve(false); });
-  });
-}
+// Folhas e diálogos vêm de ../folha.js; reexportados pra ligar-gastos.js.
+export { esc, brl, abrirFolha, fecharFolha, quandoFecharFolha, pedirTexto, confirmar };
 
 // Substituído na Task 4: chamado só ao MARCAR um item/subitem.
 export let aoMarcarFeito = () => {};

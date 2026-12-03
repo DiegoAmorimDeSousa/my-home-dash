@@ -8,13 +8,13 @@ import {
 } from "./tarefas/store.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
-import { iniciarCasa, casaVisivel, fecharFolha } from "./casa/tela.js";
+import { iniciarCasa, casaVisivel } from "./casa/tela.js";
+import { fecharFolha, folhaAberta } from "./folha.js";
+import { esc, brl } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 // ── RELÓGIO ─────────────────────────────────────────────────────────────────
 function relogio() {
@@ -65,7 +65,7 @@ setInterval(atualizarClima, 30 * 60 * 1000);
 let vistaAtual = "inicio";
 window.irPara = function (vista) {
   // Trocar de aba (inclusive a volta automática pro Início) fecha qualquer folha aberta.
-  if (vista !== vistaAtual && document.getElementById("folha")?.classList.contains("aberta")) fecharFolha();
+  if (vista !== vistaAtual && folhaAberta()) fecharFolha();
   vistaAtual = vista;
   document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("ativa", v.id === `vista-${vista}`));
   document.querySelectorAll(".aba").forEach((b) => b.classList.toggle("ativa", b.dataset.vista === vista));
