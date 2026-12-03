@@ -49,10 +49,9 @@
       </div>
     </section>
 
-    <!-- Módulos completos: iframes carregados só quando a aba abre -->
+    <!-- Tarefas e Casa são nativas; Finanças e Futebol abrem o módulo num iframe, carregado só quando a aba abre -->
     <section class="vista" id="vista-tarefas" aria-label="Tarefas">
-      <iframe class="modulo" id="frame-boss" data-src="modulos/tarefas/boss.html?frameId=frame-boss" title="Boss"></iframe>
-      <iframe class="modulo" id="frame-tarefas" data-src="modulos/tarefas/tarefas.html?frameId=frame-tarefas" title="Tarefas"></iframe>
+      <div id="tarefas-raiz"><div class="bloco"><p class="carregando">Carregando tarefas…</p></div></div>
     </section>
     <section class="vista" id="vista-casa" aria-label="Casa">
       <div class="bloco"><p class="carregando">Carregando listas…</p></div>
