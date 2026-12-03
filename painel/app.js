@@ -5,7 +5,7 @@ import { db, entrar, collection, doc, query, where, onSnapshot, Timestamp } from
 import {
   iniciarStore, onStoreChange, getOwners, getTasks, isTaskDone, setTaskDone,
   dmgInfoFor, applyDamageToBoss, healBoss, processRollover, getBossState, todayStr,
-} from "../modulos/tarefas/js/store.js";
+} from "./tarefas/store.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel, fecharFolha } from "./casa/tela.js";

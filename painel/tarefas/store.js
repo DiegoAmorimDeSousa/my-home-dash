@@ -18,7 +18,8 @@
 // ─────────────────────────────────────────────────────────────────────────
 import {
     db, entrar, doc, onSnapshot, setDoc, updateDoc, runTransaction, deleteField,
-} from '../../../shared/firebase.js';
+} from '../../shared/firebase.js';
+import { DOIS, recargaDaVirada } from './logica.js';
 
 const STORAGE_KEY = 'myhomedash_tarefas_v1'; // só pra migração do formato antigo
 const REF = doc(db, 'tarefas', 'estado');
@@ -62,18 +63,13 @@ function dateStrOffset(baseStr, days) {
     dt.setDate(dt.getDate() + days);
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 }
-function diasEntre(a, b) {
-    const da = new Date(a + 'T00:00:00');
-    const db = new Date(b + 'T00:00:00');
-    return Math.round((db - da) / 86400000);
-}
 
 // ─── ESTADO / PERSISTÊNCIA ──────────────────────────────────────────────────
 function defaultState() {
     return {
         version: 3,
         owners: ['Diego', 'Beatriz'],
-        tasks: { Diego: [], Beatriz: [] },
+        tasks: { Diego: [], Beatriz: [], [DOIS]: [] },
         log: {},                                    // log[data][dono] = { [taskId]: true }
         boss: { current: null, trofeus: [] },
         lastRolloverDate: todayStr(),
@@ -208,71 +204,79 @@ export function getTasks(owner) {
     return [...(state.tasks[owner] || [])];
 }
 
-// owners: array com 1 ou 2 nomes — cria a MESMA tarefa (mesmo id) em cada
-// lista escolhida, marcada como "compartilhada" se for mais de uma pessoa.
-// Cada pessoa continua concluindo (e batendo no boss) de forma independente.
-export function addTask(owners, { nome, hora, dano }) {
+// destino: "Diego" | "Beatriz" | "cada" (cópias com o mesmo id nas duas
+// listas, cada um conclui a sua) | "Dois" (uma tarefa só, qualquer um faz).
+export function addTask(destino, { nome, hora, dano, repete }) {
     const state = load();
-    const alvos = (owners || []).filter(o => state.tasks[o]);
-    if (!alvos.length) return null;
+    const alvos = destino === 'cada' ? [...state.owners] : [destino];
+    if (!alvos.every(o => state.tasks[o])) return null;
 
-    const id = uid();
     const task = {
-        id,
+        id: uid(),
         nome: (nome || '').trim(),
         hora: (hora || '').trim(),
         dano: Number(dano) || 30,
-        donos: alvos,
+        donos: destino === DOIS ? [DOIS] : alvos,
+        criadoEm: todayStr(),
     };
+    if (repete && repete.tipo !== 'diaria') task.repete = repete;
     alvos.forEach(o => { state.tasks[o].push({ ...task }); });
     salvarCampos(['tasks']);
     return task;
+}
+
+// Altera nome/hora/dano/repetição em todas as cópias com esse id.
+// repete null (ou diária) volta a ser diária.
+export function editTask(id, { nome, hora, dano, repete }) {
+    const state = load();
+    Object.keys(state.tasks).forEach(lista => {
+        state.tasks[lista] = (state.tasks[lista] || []).map(t => {
+            if (t.id !== id) return t;
+            const nova = { ...t, nome: (nome || '').trim() || t.nome, hora: (hora || '').trim(), dano: Number(dano) || t.dano };
+            if (repete && repete.tipo !== 'diaria') nova.repete = repete; else delete nova.repete;
+            return nova;
+        });
+    });
+    salvarCampos(['tasks']);
 }
 
 // Remove a tarefa pelo id em TODAS as listas onde ela aparece (se for
 // compartilhada, sai dos dois de uma vez — é a mesma tarefa).
 export function removeTask(taskId) {
     const state = load();
-    state.owners.forEach(o => {
+    Object.keys(state.tasks).forEach(o => {
         state.tasks[o] = (state.tasks[o] || []).filter(t => t.id !== taskId);
     });
     salvarCampos(['tasks']);
 }
 
 // ─── LOG DE CONCLUSÃO (por dia, por pessoa) ─────────────────────────────────
-export function isTaskDone(owner, taskId, dia = todayStr()) {
-    const state = load();
-    const d = state.log[dia];
-    return !!(d && d[owner] && d[owner][taskId]);
-}
-export function isTaskDoneToday(owner, taskId) {
-    return isTaskDone(owner, taskId, todayStr());
+export function isTaskDone(lista, taskId, dia = todayStr()) {
+    const d = load().log[dia];
+    return !!(d && d[lista] && d[lista][taskId]);
 }
 
-export function setTaskDone(owner, taskId, done, dia = todayStr()) {
+// Nas listas pessoais grava true; na dos dois grava quem fez e a hora.
+export function setTaskDone(lista, taskId, done, dia = todayStr(), por = null) {
     const state = load();
+    const agora = new Date();
+    const valor = lista === DOIS
+        ? { por, hora: `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}` }
+        : true;
     if (!state.log[dia]) state.log[dia] = {};
-    if (!state.log[dia][owner]) state.log[dia][owner] = {};
-    if (done) state.log[dia][owner][taskId] = true;
-    else delete state.log[dia][owner][taskId];
+    if (!state.log[dia][lista]) state.log[dia][lista] = {};
+    if (done) state.log[dia][lista][taskId] = valor;
+    else delete state.log[dia][lista][taskId];
     // Só o caminho exato — dois aparelhos marcando tarefas diferentes não se atropelam.
-    return updateDoc(REF, { [`log.${dia}.${owner}.${taskId}`]: done ? true : deleteField() })
+    return updateDoc(REF, { [`log.${dia}.${lista}.${taskId}`]: done ? valor : deleteField() })
         .catch(e => console.error('Erro ao marcar tarefa:', e));
-}
-
-// Quantas tarefas da pessoa foram feitas em um dia específico.
-export function countDay(owner, dia = todayStr()) {
-    const state = load();
-    const tasks = state.tasks[owner] || [];
-    const doneMap = (state.log[dia] && state.log[dia][owner]) || {};
-    return { feitas: tasks.filter(t => doneMap[t.id]).length, total: tasks.length };
 }
 
 // ─── BOSS ───────────────────────────────────────────────────────────────────
 function totalDanoPossivelDoDia(state) {
     let total = 0;
-    state.owners.forEach(o => {
-        (state.tasks[o] || []).forEach(t => { total += Number(t.dano) || 30; });
+    Object.values(state.tasks).forEach(lista => {
+        (lista || []).forEach(t => { total += Number(t.dano) || 30; });
     });
     return total || 100;
 }
@@ -389,140 +393,24 @@ export async function avancarProximoBoss() {
 }
 
 // ─── ROLLOVER DIÁRIO ────────────────────────────────────────────────────────
-// Tarefas não concluídas em um dia que se encerrou recarregam o boss no
-// valor do dano que dariam. Processa em loop caso o painel fique dias sem
-// ser aberto (ex: viagem de fim de semana). Em transação: se dois aparelhos
-// abrirem juntos na virada, só um recarrega.
+// Tarefas diárias/semanais não concluídas num dia que se encerrou recarregam
+// o boss (regra em logica.js: dos dois uma vez, intervalos nunca). Em
+// transação: se dois aparelhos abrirem juntos na virada, só um recarrega.
 export async function processRollover() {
     const hoje = todayStr();
     if (load().lastRolloverDate >= hoje) return false;
     await ensureBoss();
     return transacao((state) => {
-        let cursor = state.lastRolloverDate;
-        if (!cursor || cursor >= hoje) return { retorno: false };
-        let danoFalhado = 0;
-        let seguranca = 0;
-        while (cursor < hoje && seguranca < 60) {
-            state.owners.forEach(o => {
-                const doneMap = (state.log[cursor] && state.log[cursor][o]) || {};
-                (state.tasks[o] || []).forEach(t => {
-                    if (!doneMap[t.id]) danoFalhado += Number(t.dano) || 30;
-                });
-            });
-            cursor = dateStrOffset(cursor, 1);
-            seguranca++;
-        }
+        const de = state.lastRolloverDate;
+        if (!de || de >= hoje) return { retorno: false };
+        const recarga = recargaDaVirada(state, de, hoje);
         const campos = { lastRolloverDate: hoje };
         const boss = state.boss.current;
-        if (boss && danoFalhado > 0) {
-            campos['boss.current.vidaAtual'] = Math.min(boss.vidaMaxima, boss.vidaAtual + danoFalhado);
+        if (boss && recarga > 0) {
+            campos['boss.current.vidaAtual'] = Math.min(boss.vidaMaxima, boss.vidaAtual + recarga);
         }
         return { campos, retorno: true };
     });
-}
-
-// ─── ANALYTICS / DASHBOARD ──────────────────────────────────────────────────
-// Estatística POR TAREFA: em quantos dos últimos N dias cada tarefa foi
-// concluída. Serve pra responder "como tá indo o 'não comer lanche'?" —
-// quanto maior o percentual, mais dias a tarefa foi cumprida.
-export function computeTaskStats(owner, dias = 30) {
-    const state = load();
-    const tasks = state.tasks[owner] || [];
-    const hoje = todayStr();
-
-    // monta a lista de datas da janela (inclui hoje)
-    const janela = [];
-    for (let i = dias - 1; i >= 0; i--) janela.push(dateStrOffset(hoje, -i));
-
-    return tasks.map((t) => {
-        let feitas = 0;
-        janela.forEach((data) => {
-            const doneMap = (state.log[data] && state.log[data][owner]) || {};
-            if (doneMap[t.id]) feitas++;
-        });
-        const pct = dias > 0 ? Math.round((feitas / dias) * 100) : 0;
-        return {
-            id: t.id,
-            nome: t.nome,
-            dano: Number(t.dano) || 30,
-            feitas,
-            dias,
-            pct,
-        };
-    }).sort((a, b) => b.pct - a.pct);
-}
-
-export function computeStats(owner) {
-    const state = load();
-    const tasks = state.tasks[owner] || [];
-    const hoje = todayStr();
-    const hojeDone = (state.log[hoje] && state.log[hoje][owner]) || {};
-    const dT = tasks.length;
-    const dH = tasks.filter(t => hojeDone[t.id]).length;
-
-    const freq = {};
-    const ultimaData = {};
-    const diasOrdenados = Object.keys(state.log).sort();
-    const diasComContagem = [];
-
-    diasOrdenados.forEach(date => {
-        const doneMap = (state.log[date] && state.log[date][owner]) || {};
-        const doneIds = Object.keys(doneMap).filter(id => doneMap[id]);
-        doneIds.forEach(id => {
-            freq[id] = (freq[id] || 0) + 1;
-            if (!ultimaData[id] || date > ultimaData[id]) ultimaData[id] = date;
-        });
-        diasComContagem.push({ date, count: doneIds.length });
-    });
-    if (!diasComContagem.length || diasComContagem[diasComContagem.length - 1].date !== hoje) {
-        diasComContagem.push({ date: hoje, count: dH });
-    }
-
-    let topTask = null, topCount = 0;
-    tasks.forEach(t => { if ((freq[t.id] || 0) > topCount) { topCount = freq[t.id]; topTask = t; } });
-
-    let negligTask = null, negligDias = -1;
-    tasks.forEach(t => {
-        const ultima = ultimaData[t.id];
-        const dias = ultima ? diasEntre(ultima, hoje) : 9999;
-        if (dias > negligDias) { negligDias = dias; negligTask = t; }
-    });
-
-    const seteDiasAtras = dateStrOffset(hoje, -6);
-    const mesAtual = hoje.slice(0, 7);
-    let semana = 0, mes = 0;
-    diasComContagem.forEach(({ date, count }) => {
-        if (date >= seteDiasAtras && date <= hoje) semana += count;
-        if (date.slice(0, 7) === mesAtual) mes += count;
-    });
-
-    const mapaPorData = {};
-    diasComContagem.forEach(d => { mapaPorData[d.date] = d.count; });
-    const maisRecente = diasComContagem[diasComContagem.length - 1];
-    const tipoAtual = maisRecente.count > 0 ? 'ativo' : 'zerado';
-    let streakAtivo = 0, streakZerado = 0, cursor = maisRecente.date;
-    for (let i = 0; i < 90; i++) {
-        const count = mapaPorData[cursor];
-        if (count === undefined) break;
-        if (tipoAtual === 'ativo') { if (count > 0) streakAtivo++; else break; }
-        else { if (count === 0) streakZerado++; else break; }
-        cursor = dateStrOffset(cursor, -1);
-    }
-
-    let recorde = 0, atual = 0;
-    diasComContagem.forEach(({ count }) => {
-        if (count > 0) { atual++; if (atual > recorde) recorde = atual; } else atual = 0;
-    });
-
-    return {
-        hoje: { feitas: dH, total: dT },
-        semana, mes,
-        topTask: topTask ? { nome: topTask.nome, count: topCount } : null,
-        negligenciada: (negligTask && negligDias > 0 && negligDias < 9999)
-            ? { nome: negligTask.nome, dias: negligDias } : null,
-        streakAtivo, streakZerado, recorde,
-        historicoMapa: mapaPorData,
-    };
 }
 
 export function exportState() {
