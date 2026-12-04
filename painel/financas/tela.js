@@ -7,6 +7,7 @@ import { esc, brl } from "../util.js";
 import { estado } from "./estado.js";
 import { movimentacoesHtml } from "./movimentacoes.js";
 import { abrirInserir } from "./inserir.js";
+import { renderContas } from "./contas.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,7 +17,7 @@ let visivel = false;
 let subAba = "visao";
 let mesRanking = null; // null = mês atual
 
-export const contas = { render: null }; // preenchido por contas.js
+let pendente = false; // um redesenho ficou pra quando o campo em foco for solto
 
 export function iniciarFinancasAba() {
   if (iniciado) return;
@@ -121,7 +122,14 @@ export function render() {
   if (!raiz || !visivel) return;
   // Não redesenha por cima de um campo que está sendo digitado (filtros, contas).
   const foco = document.activeElement;
-  if (foco && raiz.contains(foco) && foco.matches("input, textarea")) return;
+  if (foco && raiz.contains(foco) && foco.matches("input:not([type=checkbox]):not([type=radio]), textarea")) {
+    if (!pendente) {
+      pendente = true;
+      // espera o toque que tirou o foco terminar, senão o clique cai num elemento já trocado
+      foco.addEventListener("blur", () => setTimeout(() => { pendente = false; render(); }, 350), { once: true });
+    }
+    return;
+  }
   raiz.innerHTML = `<div class="fn">
     <div class="fn-acoes">
       <div class="fn-subabas" role="tablist">
@@ -132,7 +140,7 @@ export function render() {
     </div>
     <div id="fn-corpo" class="fn-corpo">${subAba === "visao" ? visaoHtml() : '<div id="fn-contas"></div>'}</div>
   </div>`;
-  if (subAba === "contas") contas.render?.($("fn-contas"));
+  if (subAba === "contas") renderContas($("fn-contas"));
 }
 
 window.financas = Object.assign(window.financas || {}, {

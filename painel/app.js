@@ -14,6 +14,7 @@ import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
 import { financasVisivel } from "./financas/tela.js";
+import { receberItens as financasItens } from "./financas/contas.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
@@ -298,7 +299,7 @@ function ouvirOrcamentoDoMes() {
 vigiarVersao({ podeRecarregar: () => vistaAtual === "inicio" && !folhaAberta() });
 iniciarTarefas();
 entrar().then(() => {
-  iniciarCasa({ aoMudar: ({ itens, erro }) => { casaItens = itens; casaErro = !!erro; renderCasaInicio(); } });
+  iniciarCasa({ aoMudar: ({ itens, erro }) => { casaItens = itens; casaErro = !!erro; renderCasaInicio(); if (itens) financasItens(itens); } });
   let pararOrcamento = ouvirOrcamentoDoMes();
   ouvirGastosDoMes();
   ouvirFutebol();

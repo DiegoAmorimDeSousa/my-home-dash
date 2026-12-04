@@ -629,3 +629,58 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
   .ng-data { grid-column: 1; grid-row: 3; } .ng-cat { grid-column: 2 / 4; grid-row: 3; }
   .ng-metodo { grid-column: 1; grid-row: 4; } .ng-dono { grid-column: 2 / 4; grid-row: 4; }
 }
+
+/* Finanças: contas do mês */
+.ct { display: flex; flex-direction: column; gap: 14px; }
+.ct-nav { display: flex; align-items: center; gap: 8px; }
+.ct-nav button { min-width: 48px; min-height: 48px; border-radius: 14px; background: var(--bloco); text-align: center; font-weight: 600; }
+.ct-nav button:disabled { opacity: 0.35; cursor: default; }
+.ct-nav span { min-width: 170px; text-align: center; font-weight: 600; font-size: 18px; }
+.ct-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.ct input, .ct select, .ct-vazio input { min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--linha); background: var(--fundo); color: var(--texto); font: inherit; font-size: 17px; min-width: 0; }
+.ct input:focus, .ct select:focus { outline: none; border-color: var(--bia); }
+.ct-num { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
+.ct-pessoas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.ct-pessoa h3 { font-family: var(--fonte-display); font-weight: 700; font-size: 22px; color: var(--cor); margin-bottom: 8px; }
+.ct-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--suave); }
+.ct-extra { display: grid; grid-template-columns: 1fr 110px 44px; gap: 6px; margin-bottom: 6px; }
+.ct-extra .ct-num { width: 100%; }
+.ct-x { min-width: 44px; min-height: 44px; border-radius: 12px; color: var(--suave); text-align: center; }
+.ct-link { min-height: 44px; color: var(--dois); font-weight: 600; }
+.ct-calc { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; color: var(--suave); font-size: 15px; }
+.ct-calc b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ct-total { border-top: 1px solid var(--linha); margin-top: 4px; padding-top: 8px; font-size: 17px; }
+.ct-sep { margin-top: 14px; }
+.ct-reserva { font-family: var(--fonte-display); font-weight: 700; font-size: 30px; text-align: right; }
+.ct-conta { display: grid; grid-template-columns: 1fr 140px 210px 130px 48px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.ct-conta .ct-num { width: 100%; }
+.ct-nova { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--linha); }
+.ct-add { min-height: 48px; border-radius: 12px; background: var(--diego); color: var(--fundo); font-size: 24px; font-weight: 700; text-align: center; }
+.ct-quem { color: var(--cor) !important; font-family: var(--fonte-display); font-weight: 700; font-size: 22px !important; }
+.ct-pg { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px; border-radius: 12px; cursor: pointer; }
+.ct-pg input { position: absolute; opacity: 0; pointer-events: none; }
+.ct-caixa { width: 28px; height: 28px; border-radius: 8px; border: 2.5px solid var(--linha); }
+.ct-pg.pago .ct-caixa { background: var(--cor); border-color: var(--cor); }
+.ct-pg.pago .ct-pg-nome { color: var(--suave); text-decoration: line-through; }
+.ct-pg-nome small { color: var(--suave); font-size: 13px; }
+.ct-pg b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ct-rodape { display: flex; justify-content: space-between; gap: 10px; padding: 6px 6px 0; color: var(--suave); font-size: 15px; }
+.ct-rodape:first-of-type { border-top: 1px solid var(--linha); margin-top: 8px; padding-top: 10px; }
+.ct-rodape b { color: var(--texto); }
+.ct-sobra { color: var(--diego) !important; font-weight: 700; }
+.ct-sobra.neg { color: var(--perigo) !important; }
+.ct-explica { color: var(--suave); font-size: 15px; margin: -6px 0 8px; }
+.ct-secao { font-size: 15px; font-weight: 600; color: var(--suave); margin: 14px 0 6px; }
+.ct-item { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; align-items: center; font-size: 17px; }
+.ct-item small { color: var(--suave); font-size: 13px; }
+.ct-urg { padding: 2px 8px; border-radius: 999px; background: var(--bloco-alto); }
+.ct-urg.urgente { color: var(--perigo); } .ct-urg.logo { color: var(--aviso); }
+.ct-vazio p { font-size: 18px; margin-bottom: 14px; }
+.ct-vazio-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) {
+  .ct-grade { grid-template-columns: 1fr; }
+  .ct-conta { grid-template-columns: 1fr 1fr 48px; }
+  .ct-conta .ct-conta-nome { grid-column: 1 / 3; }
+  .ct-conta .ct-x, .ct-conta .ct-add { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 560px) { .ct-pessoas { grid-template-columns: 1fr; } }
