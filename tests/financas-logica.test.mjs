@@ -144,3 +144,27 @@ test("calcularOrcamento continua igual", () => {
   assert.equal(typeof r.sobra.Diego, "number");
   assert.equal(typeof r.sobra.Beatriz, "number");
 });
+
+// ── Movimentações ──
+import { filtrar } from "../painel/financas/logica.js";
+
+const movs = [
+  t("2026-11-02", 10, "Mercado", { id: "a", dono: "Diego", descricao: "Angeloni" }),
+  t("2026-11-03", 20, "Lanche", { id: "b", dono: "Beatriz", metodo: "Cartão Mãe", descricao: "Café da manhã" }),
+  t("2026-10-03", 30, "Lanche", { id: "c", dono: "Diego", metodo: "cartao_mae", descricao: "Café da tarde" }),
+  t("2026-11-04", 40, undefined, { id: "d", dono: "Diego", metodo: "credito", descricao: "Diversos" }),
+];
+const filtroBase = { mes: "2026-11", cat: "", metodo: "", dono: "", busca: "" };
+const ids = (l) => l.map((x) => x.id);
+
+test("filtrar por mês, categoria, método e quem", () => {
+  assert.deepEqual(ids(filtrar(movs, filtroBase)), ["a", "b", "d"]);
+  assert.deepEqual(ids(filtrar(movs, { ...filtroBase, cat: "Lanche" })), ["b"]);
+  assert.deepEqual(ids(filtrar(movs, { ...filtroBase, cat: "Outros" })), ["d"]);
+  assert.deepEqual(ids(filtrar(movs, { ...filtroBase, metodo: "cartao_mae" })), ["b"]);
+  assert.deepEqual(ids(filtrar(movs, { ...filtroBase, dono: "Diego" })), ["a", "d"]);
+});
+
+test("filtrar com todos os meses e busca sem acento", () => {
+  assert.deepEqual(ids(filtrar(movs, { ...filtroBase, mes: "todos", busca: "cafe" })), ["b", "c"]);
+});

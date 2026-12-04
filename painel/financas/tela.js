@@ -5,18 +5,17 @@ import { comparacao, ranking, resumoMes, mesesComDados, chaveMes, nomeMes, rotul
 import { corPara } from "./categorias.js";
 import { esc, brl } from "../util.js";
 import { avisar } from "../folha.js";
+import { estado } from "./estado.js";
+import { movimentacoesHtml } from "./movimentacoes.js";
 
 const $ = (id) => document.getElementById(id);
 
-export const estado = { transacoes: null, erro: false };
+export { estado };
 let iniciado = false;
 let visivel = false;
 let subAba = "visao";
 let mesRanking = null; // null = mês atual
 
-const extras = { visao: [], aoReceber: [] }; // seções e ouvintes registrados pelas outras partes da aba
-export const registrarSecao = (fn) => extras.visao.push(fn);
-export const aoReceberTransacoes = (fn) => extras.aoReceber.push(fn);
 export const contas = { render: null }; // preenchido por contas.js
 export const inserir = { abrir: () => avisar({ titulo: "Em breve", texto: "A folha de inserir gastos ainda não está pronta." }) };
 
@@ -26,7 +25,6 @@ export function iniciarFinancasAba() {
   ouvirTransacoes((lista) => {
     estado.transacoes = lista;
     estado.erro = false;
-    extras.aoReceber.forEach((fn) => fn(lista));
     render();
   }, (e) => {
     console.error("Finanças:", e);
@@ -116,7 +114,7 @@ function visaoHtml() {
   if (!estado.transacoes) return '<div class="bloco"><p class="carregando">Carregando gastos…</p></div>';
   const hoje = new Date();
   const c = comparacao(estado.transacoes, hoje);
-  return topoHtml(c) + comparacaoHtml(c) + rankingHtml(estado.transacoes, hoje) + extras.visao.map((fn) => fn()).join("");
+  return topoHtml(c) + comparacaoHtml(c) + rankingHtml(estado.transacoes, hoje) + movimentacoesHtml();
 }
 
 export function render() {

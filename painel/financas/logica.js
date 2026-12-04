@@ -117,3 +117,20 @@ export function mesesComDados(transacoes, hoje) {
   transacoes.forEach((t) => { const d = dataDe(t); if (d) meses.add(chaveMes(d)); });
   return [...meses].sort().reverse();
 }
+
+// ── Movimentações ──
+export const LIMITE_LINHAS = 400;
+const chaveFiltroMetodo = (m) => normMetodo(m) || "indefinido";
+
+// filtros: { mes: "AAAA-MM"|"todos", cat, metodo, dono, busca } (vazio = todos)
+export function filtrar(transacoes, { mes, cat, metodo, dono, busca }) {
+  const alvo = semAcento(busca).trim();
+  return transacoes.filter((t) => {
+    if (mes !== "todos") { const d = dataDe(t); if (!d || chaveMes(d) !== mes) return false; }
+    if (cat && (t.categoria || "Outros") !== cat) return false;
+    if (metodo && chaveFiltroMetodo(t.metodo) !== chaveFiltroMetodo(metodo)) return false;
+    if (dono && t.dono !== dono) return false;
+    if (alvo && !semAcento(t.descricao).includes(alvo)) return false;
+    return true;
+  });
+}
