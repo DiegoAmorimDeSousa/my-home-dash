@@ -4,9 +4,9 @@ import { ouvirTransacoes } from "./dados.js";
 import { comparacao, ranking, resumoMes, mesesComDados, chaveMes, nomeMes, rotuloMes } from "./logica.js";
 import { corPara } from "./categorias.js";
 import { esc, brl } from "../util.js";
-import { avisar } from "../folha.js";
 import { estado } from "./estado.js";
 import { movimentacoesHtml } from "./movimentacoes.js";
+import { abrirInserir } from "./inserir.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +17,6 @@ let subAba = "visao";
 let mesRanking = null; // null = mês atual
 
 export const contas = { render: null }; // preenchido por contas.js
-export const inserir = { abrir: () => avisar({ titulo: "Em breve", texto: "A folha de inserir gastos ainda não está pronta." }) };
 
 export function iniciarFinancasAba() {
   if (iniciado) return;
@@ -139,6 +138,6 @@ export function render() {
 window.financas = Object.assign(window.financas || {}, {
   subAba(v) { subAba = v; render(); $("vista-financas")?.scrollTo?.(0, 0); },
   mesRanking(v) { mesRanking = v; render(); },
-  inserir() { inserir.abrir(); },
+  inserir() { abrirInserir(); },
 });
 

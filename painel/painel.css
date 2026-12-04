@@ -601,3 +601,31 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .fn-quem span { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--bloco-alto); color: var(--suave); font-weight: 600; cursor: pointer; }
 .fn-quem input:checked + span { background: var(--bia); color: var(--fundo); }
 @media (max-width: 900px) { .fn-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fn-busca { grid-column: 1 / -1; } }
+
+/* Finanças: inserir gastos */
+.ng-linhas { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ng-linha { display: grid; grid-template-columns: 150px 1fr 1fr 120px 48px; gap: 8px; padding: 10px; border-radius: var(--raio); background: var(--bloco-alto); }
+.ng-linha.invalida { box-shadow: inset 0 0 0 2px var(--perigo); }
+.ng-linha input, .ng-linha select { min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--linha); background: var(--fundo); color: var(--texto); font: inherit; font-size: 17px; min-width: 0; }
+.ng-linha input:focus, .ng-linha select:focus { outline: none; border-color: var(--bia); }
+.ng-remover { min-height: 48px; border-radius: 12px; color: var(--suave); text-align: center; font-size: 18px; }
+.ng-data, .ng-cat, .ng-metodo, .ng-dono { grid-row: 2; }
+.ng-desc { grid-column: 1 / 4; grid-row: 1; }
+.ng-valor { grid-column: 4; grid-row: 1; }
+.ng-remover { grid-column: 5; grid-row: 1; }
+.ng-data { grid-column: 1; } .ng-cat { grid-column: 2; } .ng-metodo { grid-column: 3; } .ng-dono { grid-column: 4 / 6; }
+.ng-mais { width: 100%; margin-top: 6px; }
+.ng-colar { margin-top: 8px; }
+.ng-colar summary { min-height: 48px; display: flex; align-items: center; color: var(--suave); font-weight: 600; cursor: pointer; }
+.ng-colar code { color: var(--texto); }
+.ng-texto { width: 100%; padding: 12px 14px; border-radius: var(--raio); border: 1.5px solid var(--linha); background: var(--fundo); color: var(--texto); font: inherit; font-size: 16px; resize: vertical; margin-bottom: 8px; }
+.ng-msg { min-height: 1.2em; margin-top: 10px; color: var(--diego); font-size: 15px; }
+.ng-msg.erro { color: var(--perigo); }
+.fn-ok { position: fixed; left: 50%; bottom: 110px; transform: translate(-50%, 20px); z-index: 60; padding: 14px 22px; border-radius: var(--raio); background: var(--diego); color: var(--fundo); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.fn-ok.visivel { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 560px) {
+  .ng-linha { grid-template-columns: 1fr 1fr 48px; }
+  .ng-desc { grid-column: 1 / 3; } .ng-valor { grid-column: 1 / 3; grid-row: 2; } .ng-remover { grid-column: 3; }
+  .ng-data { grid-column: 1; grid-row: 3; } .ng-cat { grid-column: 2 / 4; grid-row: 3; }
+  .ng-metodo { grid-column: 1; grid-row: 4; } .ng-dono { grid-column: 2 / 4; grid-row: 4; }
+}
