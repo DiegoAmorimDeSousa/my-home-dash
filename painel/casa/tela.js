@@ -8,7 +8,7 @@ import {
 import { esc, brl, CHECK } from "../util.js";
 import { danoCasa } from "../tarefas/logica.js";
 import { applyDamageToBoss, healBoss } from "../tarefas/store.js";
-import { abrirFolha, fecharFolha, quandoFecharFolha, sempreQueFechar, pedirTexto, confirmar } from "../folha.js";
+import { abrirFolha, fecharFolha, quandoFecharFolha, sempreQueFechar, pedirTexto, confirmar, avisar } from "../folha.js";
 
 const COMODOS_SUGERIDOS = ["Sala", "Cozinha", "Quarto", "Banheiro", "Garagem", "Área de serviço", "Varanda", "Escritório"];
 const URGENCIAS = [["urgente", "Urgente"], ["logo", "Logo"], ["quando_der", "Quando der"], [null, "Nenhuma"]];
@@ -199,7 +199,10 @@ function atualizarFolhaAberta() {
 }
 
 // ── AÇÕES (chamadas pelos onclick) ──
-const falhou = (e) => { console.error("Casa:", e); alert(e?.code === "permission-denied" ? "O banco recusou. Confira as regras do Firestore para listas e itens." : "Não consegui salvar. Tente de novo."); };
+const falhou = (e) => {
+  console.error("Casa:", e);
+  avisar({ titulo: "Não deu certo", texto: e?.code === "permission-denied" ? "O banco recusou. Confira as regras do Firestore para listas e itens." : "Não consegui salvar. Tente de novo." });
+};
 
 window.casa = {
   fecharFolha,

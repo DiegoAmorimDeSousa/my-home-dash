@@ -1,6 +1,7 @@
 // Folha "Isso teve gasto?": aparece ao marcar um item/subitem como feito.
 // Ligar gastos já lançados, lançar um novo, ou fechar sem fazer nada.
 import { sugerirGastos } from "./logica.js";
+import { avisar } from "../folha.js";
 import { ouvirGastosRecentes, ligarGastos, lancarGasto } from "./dados.js";
 import { abrirFolha, fecharFolha, quandoFecharFolha, definirAoMarcarFeito, esc, brl } from "./tela.js";
 
@@ -82,7 +83,7 @@ window.ligarGastosUI = {
   async ligar() {
     if (!atual.escolhidos.size) return;
     try { await ligarGastos(atual.item.id, [...atual.escolhidos]); fecharFolha(); }
-    catch (e) { console.error(e); alert("Não consegui ligar os gastos. Tente de novo."); }
+    catch (e) { console.error(e); avisar({ titulo: "Não deu certo", texto: "Não consegui ligar os gastos. Tente de novo." }); }
   },
   async salvar(form) {
     const dados = Object.fromEntries(new FormData(form));

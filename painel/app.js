@@ -7,6 +7,7 @@ import {
 } from "./tarefas/store.js";
 import { DOIS, tarefasDoDia, contagemDoDia } from "./tarefas/logica.js";
 import { vigiarBoss } from "./tarefas/boss.js";
+import { vigiarVersao } from "./atualizar.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
@@ -294,6 +295,7 @@ function ouvirOrcamentoDoMes() {
 }
 
 // ── INÍCIO ──────────────────────────────────────────────────────────────────
+vigiarVersao({ podeRecarregar: () => vistaAtual === "inicio" && !folhaAberta() });
 iniciarTarefas();
 entrar().then(() => {
   iniciarCasa({ aoMudar: ({ itens, erro }) => { casaItens = itens; casaErro = !!erro; renderCasaInicio(); } });

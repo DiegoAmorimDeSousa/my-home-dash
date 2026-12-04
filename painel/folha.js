@@ -79,4 +79,14 @@ export function escolher({ titulo, texto = "", opcoes }) {
   });
 }
 
+// Aviso simples com um botão (no lugar de alert).
+export function avisar({ titulo, texto, botao = "Ok" }) {
+  return new Promise((resolve) => {
+    abrirFolha(`<h3>${esc(titulo)}</h3>
+      <p class="lg-sub">${esc(texto)}</p>
+      <div class="dialogo-acoes"><button class="lg-principal" onclick="folha.fechar()">${esc(botao)}</button></div>`, { centro: true });
+    quandoFecharFolha(resolve);
+  });
+}
+
 window.folha = { fechar: fecharFolha };
