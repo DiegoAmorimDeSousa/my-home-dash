@@ -6,6 +6,7 @@ import {
   iniciarStore, onStoreChange, getOwners, exportState, processRollover, getBossState, todayStr,
 } from "./tarefas/store.js";
 import { DOIS, tarefasDoDia, contagemDoDia } from "./tarefas/logica.js";
+import { vigiarBoss } from "./tarefas/boss.js";
 import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
@@ -194,6 +195,7 @@ async function iniciarTarefas() {
   const tudo = () => { renderHoje(); renderBoss(); };
   onStoreChange(tudo);
   tudo();
+  vigiarBoss(); // depois dos renders: o golpe anima os sprites já redesenhados
   await processRollover().catch((e) => console.error(e));
   // Virada do dia com o painel aberto.
   let dia = todayStr();
