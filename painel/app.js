@@ -1,6 +1,6 @@
 // Painel da casa (index.html): relógio, clima, navegação entre abas e a tela
 // de Início — tarefas de hoje (marcáveis), boss, gastos do mês e futebol.
-// Tarefas e Casa são abas nativas; Finanças e Futebol abrem o módulo num iframe.
+// Tarefas, Casa e Finanças são abas nativas; Futebol abre o módulo num iframe.
 import { db, entrar, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
 import {
   iniciarStore, onStoreChange, getOwners, exportState, processRollover, getBossState, todayStr,
@@ -13,6 +13,7 @@ import { resumoMes, ranking, chaveMes } from "./financas/logica.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
+import { financasVisivel } from "./financas/tela.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
@@ -75,6 +76,7 @@ window.irPara = function (vista) {
   document.querySelectorAll(".aba").forEach((b) => b.classList.toggle("ativa", b.dataset.vista === vista));
   casaVisivel(vista === "casa");
   tarefasVisivel(vista === "tarefas");
+  financasVisivel(vista === "financas");
   // Carrega o módulo só na primeira vez que a aba abre (economiza leituras do banco).
   document.querySelectorAll(`#vista-${vista} iframe[data-src]`).forEach((f) => {
     if (!f.getAttribute("src")) f.src = f.dataset.src;
