@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  contaComoGasto, grupoDe, resumoMes, comparacao, ranking, mesesComDados, somarMes,
+} from "../painel/financas/logica.js";
+
+const t = (dia, valor, categoria, extra = {}) => ({ data: new Date(dia + "T12:00"), valor, categoria, metodo: "debito", descricao: "", ...extra });
+
+test("contaComoGasto exclui Fatura e Investimento sem caixa/acento", () => {
+  assert.equal(contaComoGasto({ categoria: "Fatura" }), false);
+  assert.equal(contaComoGasto({ categoria: "fatura" }), false);
+  assert.equal(contaComoGasto({ categoria: "Investimento" }), false);
+  assert.equal(contaComoGasto({ categoria: "Mercado" }), true);
+  assert.equal(contaComoGasto({}), true);
+});
+
+test("grupoDe acha gasolina pela descrição em qualquer categoria", () => {
+  assert.equal(grupoDe({ categoria: "Carro", descricao: "AutoPosto Topazio" }), "gasolina");
+  assert.equal(grupoDe({ categoria: "Viagem", descricao: "Combustível" }), "gasolina");
+  assert.equal(grupoDe({ categoria: "Contas", descricao: "Gasolina" }), "gasolina");
+  assert.equal(grupoDe({ categoria: "Contas", descricao: "Celesc" }), "contas");
+  assert.equal(grupoDe({ categoria: "Mercado", descricao: "Angeloni" }), "mercado");
+  assert.equal(grupoDe({ categoria: "Lanche", descricao: "X" }), "lanche");
+  assert.equal(grupoDe({ categoria: "Lazer", descricao: "Cinema" }), null);
+});
+
+test("resumoMes soma todos os métodos e separa o cartão da mãe", () => {
+  const lista = [
+    t("2026-11-02", 100, "Mercado"),
+    t("2026-11-03", 200, "Gasolina", { metodo: "cartao_mae" }),
+    t("2026-11-04", 30, "Lanche", { metodo: "credito" }),
+    t("2026-11-05", 500, "Fatura"),
+    t("2026-11-06", 1000, "Investimento"),
+    t("2026-11-07", 150, "Contas", { metodo: "V.A" }),
+    t("2026-10-07", 999, "Mercado"),
+  ];
+  assert.deepEqual(resumoMes(lista, "2026-11"), {
+    total: 480, mae: 200, qtd: 4, grupos: { gasolina: 200, contas: 150, mercado: 100, lanche: 30 },
+  });
+});
+
+test("resumoMes ignora data ausente e valor inválido", () => {
+  const lista = [
+    { valor: 50, categoria: "Mercado" },
+    t("2026-11-02", "abc", "Mercado"),
+    t("2026-11-02", "12.5", "Mercado"),
+  ];
+  const r = resumoMes(lista, "2026-11");
+  assert.equal(r.total, 12.5);
+  assert.equal(r.grupos.mercado, 12.5);
+});
+
+test("resumoMes aceita data com toDate()", () => {
+  const lista = [{ data: { toDate: () => new Date("2026-11-03T12:00") }, valor: 10, categoria: "Mercado" }];
+  assert.equal(resumoMes(lista, "2026-11").total, 10);
+});
+
+test("comparacao usa os 2 meses fechados e o atual", () => {
+  const lista = [t("2026-09-05", 100, "Mercado"), t("2026-10-05", 200, "Mercado"), t("2026-11-05", 300, "Mercado"), t("2026-12-02", 50, "Mercado")];
+  const c = comparacao(lista, new Date("2026-12-03T12:00"));
+  assert.deepEqual(c.meses, ["2026-10", "2026-11", "2026-12"]);
+  assert.deepEqual(c.linhas.map((l) => l.id), ["total", "mercado", "gasolina", "lanche", "contas", "mae"]);
+  const m = c.linhas.find((l) => l.id === "mercado");
+  assert.deepEqual(m.valores, [200, 300, 50]);
+  assert.equal(m.delta, 100);
+  assert.equal(m.pct, 50);
+  assert.equal(c.linhas[0].rotulo, "Total");
+  assert.equal(c.linhas.find((l) => l.id === "contas").rotulo, "Contas da casa");
+  assert.equal(c.linhas.find((l) => l.id === "mae").rotulo, "Cartão da mãe");
+});
+
+test("comparacao em janeiro volta ao ano anterior", () => {
+  assert.deepEqual(comparacao([], new Date("2027-01-10T12:00")).meses, ["2026-11", "2026-12", "2027-01"]);
+});
+
+test("comparacao com mês base zerado dá pct null", () => {
+  const c = comparacao([t("2026-11-05", 40, "Lanche")], new Date("2026-12-03T12:00"));
+  const l = c.linhas.find((x) => x.id === "lanche");
+  assert.equal(l.delta, 40);
+  assert.equal(l.pct, null);
+});
+
+test("ranking ordena e calcula pct sem Fatura", () => {
+  const lista = [t("2026-11-01", 300, "Mercado"), t("2026-11-02", 100, "Lanche"), t("2026-11-03", 900, "Fatura"), t("2026-11-04", 100, undefined)];
+  assert.deepEqual(ranking(lista, "2026-11"), [
+    { categoria: "Mercado", valor: 300, pct: 60 },
+    { categoria: "Lanche", valor: 100, pct: 20 },
+    { categoria: "Outros", valor: 100, pct: 20 },
+  ]);
+});
+
+test("mesesComDados inclui o mês atual e ordena desc", () => {
+  const lista = [t("2026-09-01", 1, "X"), t("2026-11-01", 1, "X"), t("2026-11-02", 1, "X")];
+  assert.deepEqual(mesesComDados(lista, new Date("2026-12-03T12:00")), ["2026-12", "2026-11", "2026-09"]);
+});
+
+test("somarMes cruza o ano", () => {
+  assert.equal(somarMes("2026-01", -1), "2025-12");
+  assert.equal(somarMes("2026-12", 1), "2027-01");
+});
