@@ -98,3 +98,49 @@ test("somarMes cruza o ano", () => {
   assert.equal(somarMes("2026-01", -1), "2025-12");
   assert.equal(somarMes("2026-12", 1), "2027-01");
 });
+
+// ── Partes portadas do módulo antigo ──
+import { categoriasConhecidas, metodosConhecidos } from "../painel/financas/categorias.js";
+import { lerLista } from "../painel/financas/colar.js";
+import { calcularOrcamento, orcDocPlanilha } from "../painel/financas/calculo.js";
+
+const opc = (hoje) => ({ hoje: new Date(hoje + "T12:00"), categorias: ["Gasolina", "Mercado", "Contas"], dono: "Diego" });
+
+test("categoriasConhecidas junta fixas e as dos dados", () => {
+  const c = categoriasConhecidas([{ categoria: "Gasolina" }, { categoria: "Mercado" }]);
+  assert.ok(c.includes("Mercado") && c.includes("Gasolina"));
+  assert.equal(c.filter((x) => x === "Mercado").length, 1);
+});
+
+test("metodosConhecidos traz os 3 fixos e os dos dados", () => {
+  const m = metodosConhecidos([{ metodo: "V.A" }, { metodo: "Cartão Mãe" }]);
+  ["debito", "credito", "cartao_mae", "V.A"].forEach((x) => assert.ok(m.includes(x), x));
+  assert.ok(!m.includes("Cartão Mãe"));
+});
+
+test("lerLista lê data, valor, método e categoria", () => {
+  assert.deepEqual(lerLista("22/11 - Gasolina - 200 - cartão da mãe", opc("2026-12-03")), [
+    { data: "2026-11-22", descricao: "Gasolina", valor: 200, categoria: "Gasolina", metodo: "cartao_mae", dono: "Diego" },
+  ]);
+});
+
+test("lerLista: data futura sem ano é do ano passado", () => {
+  const [l] = lerLista("28/12 - Pão - 5,50 - bia", opc("2027-01-05"));
+  assert.equal(l.data, "2026-12-28");
+  assert.equal(l.valor, 5.5);
+  assert.equal(l.dono, "Beatriz");
+  assert.equal(l.metodo, "debito");
+});
+
+test("lerLista: valor com milhar", () => {
+  const [l] = lerLista("01/12; Aluguel; 1.234,56; Contas", opc("2026-12-03"));
+  assert.equal(l.valor, 1234.56);
+  assert.equal(l.categoria, "Contas");
+});
+
+test("calcularOrcamento continua igual", () => {
+  const r = calcularOrcamento(orcDocPlanilha("2026-11"));
+  assert.equal(typeof r.total, "number");
+  assert.equal(typeof r.sobra.Diego, "number");
+  assert.equal(typeof r.sobra.Beatriz, "number");
+});

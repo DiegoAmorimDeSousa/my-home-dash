@@ -8,7 +8,8 @@ import {
 import { DOIS, tarefasDoDia, contagemDoDia } from "./tarefas/logica.js";
 import { vigiarBoss } from "./tarefas/boss.js";
 import { vigiarVersao } from "./atualizar.js";
-import { ehDiferido, normMetodo, corPara } from "../modulos/financas/js/categorias.js";
+import { corPara } from "./financas/categorias.js";
+import { resumoMes, ranking, chaveMes } from "./financas/logica.js";
 import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
@@ -216,19 +217,16 @@ function ouvirGastosDoMes() {
   if (assinaturaMes) assinaturaMes();
   const q = query(collection(db, "transacoes"), where("data", ">=", Timestamp.fromDate(inicioMes)));
   assinaturaMes = onSnapshot(q, (snap) => {
-    const doMes = snap.docs.map((d) => d.data());
-    const contam = doMes.filter((t) => !ehDiferido(t));
-    const total = contam.reduce((s, t) => s + (Number(t.valor) || 0), 0);
-    const mae = doMes.filter((t) => normMetodo(t.metodo) === "cartao_mae").reduce((s, t) => s + (Number(t.valor) || 0), 0);
-    const porCat = {};
-    contam.forEach((t) => { const c = t.categoria || "Outros"; porCat[c] = (porCat[c] || 0) + (Number(t.valor) || 0); });
-    const top = Object.entries(porCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const lista = snap.docs.map((d) => d.data());
+    const chave = chaveMes(agora);
+    const r = resumoMes(lista, chave);
+    const top = ranking(lista, chave).slice(0, 3);
     const mes = agora.toLocaleDateString("pt-BR", { month: "long" });
     $("gastos").innerHTML = `
-      <div class="titulo-bloco"><h2>Gastos de ${mes}</h2><span>${contam.length} compra${contam.length === 1 ? "" : "s"}</span></div>
-      <div class="gastos-total">${brl(total)}</div>
-      <div class="gastos-sub">${mae ? `+ ${brl(mae)} no cartão da mãe` : "Crédito e cartão da mãe entram quando a fatura é paga"}</div>
-      ${top.length ? `<div class="gastos-cats">${top.map(([c, v]) => `<div class="gastos-cat"><i style="background:${corPara(c)}"></i><span>${esc(c)}</span><b>${brl(v)}</b></div>`).join("")}</div>` : ""}`;
+      <div class="titulo-bloco"><h2>Gastos de ${mes}</h2><span>${r.qtd} compra${r.qtd === 1 ? "" : "s"}</span></div>
+      <div class="gastos-total">${brl(r.total)}</div>
+      <div class="gastos-sub">${r.mae ? `dos quais ${brl(r.mae)} no cartão da mãe` : "nada no cartão da mãe"}</div>
+      ${top.length ? `<div class="gastos-cats">${top.map(({ categoria: c, valor: v }) => `<div class="gastos-cat"><i style="background:${corPara(c)}"></i><span>${esc(c)}</span><b>${brl(v)}</b></div>`).join("")}</div>` : ""}`;
   }, (e) => {
     console.error("Gastos:", e);
     $("gastos").innerHTML = '<p class="erro">Não consegui ler os gastos.</p>';
