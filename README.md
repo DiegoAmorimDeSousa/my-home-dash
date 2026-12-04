@@ -46,7 +46,7 @@ vez que a aba é aberta. Depois de alguns minutos sem toque, o painel volta pro 
 
 ## Publicar
 
-A cada publicação, atualize `versao.json` (data e hora). O painel aberto confere
+A cada publicação, atualize `versao.json` e a constante `VERSAO` em `painel/atualizar.js` com o mesmo valor (data e hora). O painel aberto confere
 o arquivo a cada 10 minutos e recarrega quando estiver no Início sem nada aberto.
 
 ## Regras do Firestore

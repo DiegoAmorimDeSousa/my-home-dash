@@ -51,6 +51,8 @@ export async function marcarComPergunta(lista, id, dia = todayStr()) {
       ],
     });
     if (!por) return;
+    // Enquanto a pergunta estava aberta, outro aparelho pode ter marcado.
+    if (isTaskDone(lista, id, dia)) return;
   }
   setTaskDone(lista, id, marcando, dia, por);
   const { dano } = dmgInfoFor(task.dano);
@@ -351,7 +353,7 @@ window.tarefas = {
       botao: "Apagar",
     });
     if (ok) { removeTask(guardado.id); form = null; }
-    else abrirForm(guardado); // volta pra edição
+    else if (ok === false) abrirForm(guardado); // Cancelar volta pra edição; fechar por fora não
   },
   trofeus() {
     const lista = getTrofeus();

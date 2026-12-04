@@ -51,17 +51,21 @@ export function pedirTexto({ titulo, rotulo, valor = "", botao = "Salvar", dica 
   });
 }
 
+// Resolve true (confirmou), false (tocou em Cancelar) ou null (fechou por
+// fora: ✕, fundo, troca de aba ou volta automática pro Início).
 export function confirmar({ titulo, texto, botao = "Confirmar" }) {
   return new Promise((resolve) => {
     let respondido = false;
     abrirFolha(`<h3>${esc(titulo)}</h3>
       <p class="lg-sub">${esc(texto)}</p>
       <div class="dialogo-acoes">
-        <button class="lg-secundario" onclick="folha.fechar()">Cancelar</button>
+        <button class="lg-secundario" onclick="folha._cancelar()">Cancelar</button>
         <button class="lg-perigo" onclick="folha._confirmar()">${esc(botao)}</button>
       </div>`, { centro: true });
-    window.folha._confirmar = () => { respondido = true; fecharFolha(); resolve(true); };
-    quandoFecharFolha(() => { if (!respondido) resolve(false); });
+    const responder = (valor) => { respondido = true; fecharFolha(); resolve(valor); };
+    window.folha._confirmar = () => responder(true);
+    window.folha._cancelar = () => responder(false);
+    quandoFecharFolha(() => { if (!respondido) resolve(null); });
   });
 }
 

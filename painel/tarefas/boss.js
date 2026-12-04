@@ -58,7 +58,8 @@ export function vigiarBoss() {
     if (b.vidaAtual <= 0 && derrotaMostrada !== b.salaId) {
       derrotaMostrada = b.salaId;
       await mostrarDerrota(b);
-      try { await avancarProximoBoss(); } catch (e) { console.error("Próximo boss:", e); }
+      try { await avancarProximoBoss(); }
+      catch (e) { console.error("Próximo boss:", e); derrotaMostrada = null; } // tenta de novo na próxima mudança
     }
   };
   onStoreChange(olhar);

@@ -281,7 +281,7 @@ window.casa = {
       texto: `${n ? `Os ${n} subite${n === 1 ? "m" : "ns"} também serão apagados. ` : ""}Os gastos ligados continuam nas Finanças.`,
       botao: "Apagar item",
     });
-    if (!ok) { if (item) abrirEdicao(item); return; } // volta pra edição
+    if (!ok) { if (ok === false && item) abrirEdicao(item); return; } // Cancelar volta pra edição
     try { await apagarItem(id, estado.itens); } catch (e) { falhou(e); }
   },
   desligar(itemId, gastoId) { desligarGasto(itemId, gastoId).catch(falhou); },
