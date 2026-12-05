@@ -117,3 +117,81 @@ export function juntarCampeoes(salvos, atuais, hoje) {
   const novos = atuais.filter((c) => !conhecidas.has(c.chave)).map((c) => ({ ...c, em: hoje }));
   return { lista: [...novos, ...salvos], novos };
 }
+
+// ── Quadro de honra (conta a partir de quando começou a ser salvo) ──
+const somaJogos = (foto) => Object.values(foto || {}).reduce((s, v) => s + n(v[3]), 0);
+
+// A temporada virou: a soma de jogos caiu pra menos da metade (tabela zerada).
+export const virada = (antes, depois) => !!antes && somaJogos(antes) > 0 && somaJogos(depois) < somaJogos(antes) / 2;
+
+const nomeDiv = (v) => `${v[0]} ${v[1]}`;
+
+// Tabela final de cada divisão: { "Brasil A": [slug 1º, slug 2º, …] }.
+function tabelasDaFoto(foto) {
+  const tabela = {};
+  [...new Set(Object.values(foto).map(nomeDiv))].forEach((d) => {
+    const [pais, div] = [d.slice(0, d.lastIndexOf(" ")), d.slice(d.lastIndexOf(" ") + 1)];
+    const pos = posicoesNaFoto(foto, pais, div);
+    tabela[d] = Object.keys(pos).sort((a, b) => pos[a] - pos[b]);
+  });
+  return tabela;
+}
+
+// carreira = { divisoes: { slug: ["Brasil B", "Brasil A"] }, temporadas: [{ fim, tabela }] }.
+// Devolve a carreira atualizada, ou null se nada mudou.
+export function registrarNaCarreira(carreira, fotoAnterior, fotoNova, diaAnterior) {
+  const c = { divisoes: { ...(carreira?.divisoes || {}) }, temporadas: [...(carreira?.temporadas || [])] };
+  let mudou = !carreira;
+  if (virada(fotoAnterior, fotoNova)) {
+    c.temporadas.push({ fim: diaAnterior, tabela: tabelasDaFoto(fotoAnterior) });
+    mudou = true;
+  }
+  Object.entries(fotoNova).forEach(([slug, v]) => {
+    const vistas = c.divisoes[slug] || [];
+    if (!vistas.includes(nomeDiv(v))) { c.divisoes[slug] = [...vistas, nomeDiv(v)]; mudou = true; }
+  });
+  return mudou ? c : null;
+}
+
+// Rankings: títulos e vices (ligas + mata-mata), subidas, quedas, nunca caiu, nunca jogou a A.
+export function quadroDeHonra(carreira, campeoesMM, timesAtuais) {
+  const porSlug = Object.fromEntries(timesAtuais.map((t) => [t.slug, t]));
+  const porNome = Object.fromEntries(timesAtuais.map((t) => [t.nome, t]));
+  const nomeDe = (slug) => porSlug[slug]?.nome || slug;
+  const conta = () => { const m = {}; return { m, add: (nome, onde) => { (m[nome] ||= { nome, time: porNome[nome], total: 0, onde: [] }); m[nome].total++; m[nome].onde.push(onde); } }; };
+  const tit = conta(), vic = conta();
+  const temporadas = carreira?.temporadas || [];
+  temporadas.forEach(({ tabela }) => Object.entries(tabela).forEach(([div, ordem]) => {
+    if (ordem[0]) tit.add(nomeDe(ordem[0]), div);
+    if (ordem[1]) vic.add(nomeDe(ordem[1]), div);
+  }));
+  const ROT = { brasil: "Mata-mata Brasil", mundo: "Mata-mata Mundo", geral: "Mata-mata Geral" };
+  (campeoesMM || []).forEach((c) => {
+    tit.add(c.campeao, ROT[c.torneio] || c.torneio);
+    if (c.vice) vic.add(c.vice, ROT[c.torneio] || c.torneio);
+  });
+  const ranking = (m) => Object.values(m).map((x) => ({ ...x, onde: [...x.onde].sort() }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+
+  // Divisão de cada time em cada temporada salva + a atual; compara vizinhas.
+  const sobe = {}, cai = {};
+  const letra = (d) => d.slice(d.lastIndexOf(" ") + 1), pais = (d) => d.slice(0, d.lastIndexOf(" "));
+  timesAtuais.forEach((t) => {
+    const seq = temporadas.map(({ tabela }) => Object.keys(tabela).find((d) => tabela[d].includes(t.slug))).concat(`${t.pais} ${t.divisao}`);
+    for (let i = 1; i < seq.length; i++) {
+      const [a, b] = [seq[i - 1], seq[i]];
+      if (!a || !b || pais(a) !== pais(b) || a === b) continue;
+      if (letra(b) < letra(a)) sobe[t.slug] = (sobe[t.slug] || 0) + 1; else cai[t.slug] = (cai[t.slug] || 0) + 1;
+    }
+  });
+  const lista = (m) => Object.entries(m).map(([slug, total]) => ({ nome: nomeDe(slug), time: porSlug[slug], total }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+  const jogouA = (t) => [...(carreira?.divisoes?.[t.slug] || []), `${t.pais} ${t.divisao}`].some((d) => letra(d) === "A");
+  const pelo = (t) => ({ nome: t.nome, time: t });
+  return {
+    temporadas: temporadas.length,
+    titulos: ranking(tit.m), vices: ranking(vic.m), subidas: lista(sobe), quedas: lista(cai),
+    nuncaCaiu: timesAtuais.filter((t) => jogouA(t) && !cai[t.slug]).map(pelo),
+    nuncaA: timesAtuais.filter((t) => !jogouA(t)).map(pelo),
+  };
+}

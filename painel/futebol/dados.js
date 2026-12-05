@@ -43,5 +43,8 @@ export const ouvirCampeoes = (cb, erro = console.error) =>
   onSnapshot(doc(db, "futebolHistorico", "campeoes"), (s) => cb(s.exists() ? s.data().lista || [] : []), erro);
 export const salvarCampeoes = (lista) => setDoc(doc(db, "futebolHistorico", "campeoes"), { lista });
 
+export const ouvirCarreira = (cb, erro = console.error) =>
+  onSnapshot(doc(db, "futebolHistorico", "carreira"), (s) => cb(s.exists() ? s.data() : null), erro);
+
 export const criarTime = (slug, dados) => setDoc(doc(db, "times", slug), dados);
 export const atualizarTime = (slug, campos) => updateDoc(doc(db, "times", slug), campos);

@@ -19,6 +19,7 @@ import { vigiarHistorico } from "./futebol/historico.js";
 import { futebolVisivel } from "./futebol/tela.js";
 import "./futebol/graficos.js";
 import "./futebol/matamata.js";
+import "./futebol/titulos.js";
 import "./futebol/gerenciar.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";

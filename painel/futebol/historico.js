@@ -3,7 +3,7 @@
 // aberta). Custo: 1 leitura por hora pra saber se mudou; quando mudou, lê os
 // times e grava 1 documento (~8 KB).
 import { db, collection, doc, getDoc, getDocs, setDoc, query, orderBy, limit } from "../../shared/firebase.js";
-import { fotoDoDia, diaLocal } from "./logica.js";
+import { fotoDoDia, diaLocal, registrarNaCarreira } from "./logica.js";
 
 const CHAVE = "futebolFotoEm";
 
@@ -22,9 +22,24 @@ export async function fotografarSePreciso() {
     return "igual";
   }
   const times = (await getDocs(collection(db, "times"))).docs.map((d) => ({ ...d.data(), slug: d.id }));
-  await setDoc(ref, { dia, atualizadoEm: T, times: fotoDoDia(times) });
+  const foto = fotoDoDia(times);
+  // Antes de sobrescrever: a foto anterior (do mesmo dia, se houver) pode ser a
+  // tabela final da temporada que acabou de virar.
+  const anterior = atual.exists() ? atual.data()
+    : (await getDocs(query(collection(db, "futebolHistorico"), orderBy("dia", "desc"), limit(1)))).docs[0]?.data();
+  await atualizarCarreira(anterior, foto, dia);
+  await setDoc(ref, { dia, atualizadoEm: T, times: foto });
   localStorage.setItem(CHAVE, String(ms));
   return "gravou";
+}
+
+// Divisões em que cada time já jogou e a tabela final de cada temporada
+// (quadro de honra). Um doc só, sem campo "dia" (fica fora das fotos).
+async function atualizarCarreira(anterior, foto, dia) {
+  const ref = doc(db, "futebolHistorico", "carreira");
+  const salvo = await getDoc(ref);
+  const nova = registrarNaCarreira(salvo.exists() ? salvo.data() : null, anterior?.times || null, foto, anterior?.dia || dia);
+  if (nova) await setDoc(ref, { ...nova, desde: salvo.data()?.desde || anterior?.dia || dia });
 }
 
 export function vigiarHistorico() {

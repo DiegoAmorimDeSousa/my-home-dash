@@ -1,7 +1,7 @@
 // Aba Futebol (nativa): Tabela (divisões, classificação, destaques, gráficos)
 // e Mata-mata; "Gerenciar" abre as ações raras numa folha.
 import { estado } from "./estado.js";
-import { ouvirTimes, ouvirMatamata, ouvirTemporadas, ouvirCampeoes, salvarCampeoes } from "./dados.js";
+import { ouvirTimes, ouvirMatamata, ouvirTemporadas, ouvirCampeoes, salvarCampeoes, ouvirCarreira } from "./dados.js";
 import { ordenarTabela, zona, destaques, campeoesDaChave, juntarCampeoes, diaLocal } from "./logica.js";
 import { divisoesDe, contagem, LIMITE_DIVISAO } from "./divisoes.js";
 import { codigoDoTime, codigoParaEmoji } from "./paises.js";
@@ -20,7 +20,7 @@ let divisao = (() => {
   catch { return { pais: "Brasil", div: "A" }; }
 })();
 
-export const ganchos = { graficos: () => "", matamata: () => "", gerenciar: null, editarTime: null };
+export const ganchos = { graficos: () => "", matamata: () => "", titulos: () => "", gerenciar: null, editarTime: null };
 
 export function iniciarFutebolAba() {
   if (iniciado) return;
@@ -29,6 +29,7 @@ export function iniciarFutebolAba() {
   ouvirTimes((l, parcial) => { estado.times = l; estado.parcial = parcial; estado.erro = false; render(); }, falhou);
   ouvirMatamata((l) => { estado.confrontos = l; guardarCampeoes(); render(); }, falhou);
   ouvirTemporadas((l) => { estado.temporadas = l; render(); }, console.error);
+  ouvirCarreira((c) => { estado.carreira = c; render(); }, (e) => console.error("Carreira do futebol:", e));
   ouvirCampeoes((l) => { estado.campeoes = l; estado.erroCampeoes = false; guardarCampeoes(); render(); },
     (e) => { console.error("Campeões do futebol:", e); estado.erroCampeoes = true; render(); });
 }
@@ -140,12 +141,13 @@ export function render() {
   if (estado.erro) corpo = '<div class="bloco"><p class="erro">Não consegui ler o futebol.</p></div>';
   else if (!estado.times) corpo = '<div class="bloco"><p class="carregando">Carregando tabela…</p></div>';
   else corpo = (estado.parcial ? '<p class="fb-parcial">Sem conexão com o servidor: mostrando o que estava salvo no aparelho (pode faltar time).</p>' : "")
-    + (subAba === "tabela" ? tabelaAbaHtml() : ganchos.matamata());
+    + (subAba === "tabela" ? tabelaAbaHtml() : subAba === "titulos" ? ganchos.titulos() : ganchos.matamata());
   raiz.innerHTML = `<div class="fb">
     <div class="fn-acoes">
       <div class="fn-subabas" role="tablist">
         <button role="tab" class="${subAba === "tabela" ? "ativo" : ""}" onclick="futebol.subAba('tabela')">Tabela</button>
         <button role="tab" class="${subAba === "matamata" ? "ativo" : ""}" onclick="futebol.subAba('matamata')">Mata-mata</button>
+        <button role="tab" class="${subAba === "titulos" ? "ativo" : ""}" onclick="futebol.subAba('titulos')">Títulos</button>
       </div>
       <button class="fb-gerenciar" onclick="futebol.gerenciar()">⚙ Gerenciar</button>
     </div>

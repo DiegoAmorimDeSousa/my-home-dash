@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ordenarTabela, zona, destaques, fotoDoDia, posicoesNaFoto, evolucao, chave, diaLocal,
-  campeoesDaChave, juntarCampeoes,
+  campeoesDaChave, juntarCampeoes, virada, registrarNaCarreira, quadroDeHonra,
 } from "../painel/futebol/logica.js";
 import { divisoesDe, alocarDivisao } from "../painel/futebol/divisoes.js";
 
@@ -122,4 +122,59 @@ test("juntarCampeoes não duplica e põe os novos primeiro", () => {
   const de2 = juntarCampeoes(lista, atuais, "2026-12-10");
   assert.equal(de2.novos.length, 0);
   assert.equal(de2.lista.length, 2);
+});
+
+// ── Quadro de honra (conta daqui pra frente) ──
+const fim = fotoDoDia([
+  time("Goiás", "Brasil", "A", 30, 10, 9, 3, 0, 20, 5),
+  time("Bahia", "Brasil", "A", 20, 10, 6, 2, 2, 15, 9),
+  time("Ceará", "Brasil", "A", 5, 10, 1, 2, 7, 5, 20),
+  time("Sport", "Brasil", "B", 25, 10, 8, 1, 1, 18, 6),
+  time("Vasco", "Brasil", "B", 2, 10, 0, 2, 8, 3, 22),
+]);
+const comeco = fotoDoDia([
+  time("Goiás", "Brasil", "A", 0, 0, 0, 0, 0, 0, 0),
+  time("Bahia", "Brasil", "A", 0, 0, 0, 0, 0, 0, 0),
+  time("Sport", "Brasil", "A", 0, 0, 0, 0, 0, 0, 0),
+  time("Ceará", "Brasil", "B", 0, 0, 0, 0, 0, 0, 0),
+  time("Vasco", "Brasil", "B", 0, 0, 0, 0, 0, 0, 0),
+]);
+
+test("virada: soma de jogos cai pra menos da metade", () => {
+  assert.equal(virada(fim, comeco), true);
+  assert.equal(virada(fim, fim), false);
+  const semUm = { ...fim }; delete semUm.vasco; // time saiu: soma cai um pouco, não é virada
+  assert.equal(virada(fim, semUm), false);
+  assert.equal(virada(null, comeco), false);
+});
+
+test("registrarNaCarreira guarda divisões vistas e a tabela final na virada", () => {
+  let c = registrarNaCarreira(null, null, fim, null);
+  assert.deepEqual(c.divisoes.sport, ["Brasil B"]);
+  assert.equal(c.temporadas.length, 0);
+  assert.equal(registrarNaCarreira(c, fim, fim, "2026-12-04"), null); // nada mudou
+  c = registrarNaCarreira(c, fim, comeco, "2026-12-20");
+  assert.deepEqual(c.divisoes.sport, ["Brasil B", "Brasil A"]);
+  assert.equal(c.temporadas.length, 1);
+  assert.equal(c.temporadas[0].fim, "2026-12-20");
+  assert.deepEqual(c.temporadas[0].tabela["Brasil A"], ["goiás", "bahia", "ceará"]);
+});
+
+test("quadroDeHonra soma títulos, vices, subidas e quedas", () => {
+  let c = registrarNaCarreira(null, null, fim, null);
+  c = registrarNaCarreira(c, fim, comeco, "2026-12-20");
+  const atuais = Object.entries(comeco).map(([slug, v]) => ({ slug, nome: slug[0].toUpperCase() + slug.slice(1), pais: v[0], divisao: v[1] }));
+  const mm = [{ torneio: "brasil", campeao: "Goiás", vice: "Bahia" }];
+  const q = quadroDeHonra(c, mm, atuais);
+  assert.equal(q.temporadas, 1);
+  const goias = q.titulos.find((x) => x.nome === "Goiás");
+  assert.equal(goias.total, 2);
+  assert.deepEqual(goias.onde, ["Brasil A", "Mata-mata Brasil"]);
+  assert.equal(q.titulos[0].nome, "Goiás");
+  assert.equal(q.vices.find((x) => x.nome === "Bahia").total, 2);
+  assert.equal(q.titulos.find((x) => x.nome === "Sport").total, 1); // campeão da B
+  assert.deepEqual(q.subidas.map((x) => x.nome), ["Sport"]);
+  assert.deepEqual(q.quedas.map((x) => x.nome), ["Ceará"]);
+  assert.deepEqual(q.nuncaCaiu.map((x) => x.nome).sort(), ["Bahia", "Goiás", "Sport"]);
+  assert.deepEqual(q.nuncaA.map((x) => x.nome), ["Vasco"]);
 });

@@ -61,12 +61,18 @@ direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre.
 ## Futebol
 
 - Os resultados chegam pela planilha (Apps Script), que atualiza `times`.
+- Sub-abas: Tabela, Mata-mata e Títulos.
 - Gráficos: ataque × defesa, vitórias/empates/derrotas e evolução da posição.
 - Histórico: o painel aberto guarda uma foto por dia da tabela em
   `futebolHistorico/AAAA-MM-DD` (só quando há resultado novo; ~8 KB por dia).
 - Campeões: cada final de mata-mata com vencedor é guardada em
   `futebolHistorico/campeoes`, então o título continua na lista depois de
   "Gerar chaveamento" (que apaga a chave).
+- Títulos (quadro de honra, contado desde 04/12/2026): ao gravar a foto do dia,
+  o painel guarda em `futebolHistorico/carreira` as divisões em que cada time já
+  jogou e, quando a temporada vira (soma de jogos cai pra menos da metade), a
+  tabela final de cada divisão. Daí saem mais títulos/vices (ligas +
+  mata-matas), acessos, rebaixamentos, nunca caiu e nunca jogou a A.
 - "Gerenciar": adicionar/editar time, importar totais, gerar chaveamento e
   encerrar temporada (estes dois chamam o Apps Script).
 

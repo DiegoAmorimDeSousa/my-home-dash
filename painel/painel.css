@@ -802,3 +802,18 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .fb-nota { color: var(--aviso); font-size: 15px; min-height: 1em; }
 .fb-import { width: 100%; padding: 12px 14px; border-radius: var(--raio); border: 1.5px solid var(--linha); background: var(--fundo); color: var(--texto); font: inherit; font-size: 16px; resize: vertical; }
 .fb-import-res { white-space: pre-wrap; font: inherit; font-size: 15px; color: var(--suave); min-height: 1em; }
+
+/* Futebol · Títulos */
+.tt-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.tt-colunas .bloco { margin: 0; }
+.tt-linha { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) minmax(60px, 38%) 28px; align-items: center; gap: 8px; padding: 6px 0; }
+.tt-pos { color: var(--suave); font-size: 13px; text-align: right; }
+.tt-escudo { width: 26px; height: 26px; object-fit: contain; display: inline-block; flex: none; }
+.tt-nome { display: flex; flex-direction: column; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-nome small { color: var(--suave); font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.tt-barra { height: 12px; border-radius: 6px; background: var(--bloco-alto); overflow: hidden; }
+.tt-barra i { display: block; height: 100%; border-radius: 6px; }
+.tt-num { text-align: right; font-family: var(--fonte-display); font-size: 18px; }
+.tt-grade { display: flex; flex-wrap: wrap; gap: 8px; }
+.tt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--bloco-alto); font-size: 14px; }
+.tt-chip .tt-escudo { width: 22px; height: 22px; }
