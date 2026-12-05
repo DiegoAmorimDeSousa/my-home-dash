@@ -1,0 +1,39 @@
+name: Telegram
+
+on:
+  schedule:
+    - cron: "0 15 * * *"      # 12:00 BRT — tarefas de ontem
+    - cron: "0 1 * * *"       # 22:00 BRT — tarefas de hoje (+ resumo da semana no domingo)
+    - cron: "0 13 * * 0,1,4"  # 10:00 BRT dom/seg/qui — futebol (só Diego)
+  workflow_dispatch:
+    inputs:
+      mensagem:
+        description: "Qual mensagem"
+        type: choice
+        options: [ontem, hoje, semana, futebol]
+        default: hoje
+      so_diego:
+        description: "Mandar tudo só pro Diego (teste)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node telegram/enviar.mjs
+        env:
+          CRON: ${{ github.event.schedule }}
+          MENSAGEM: ${{ inputs.mensagem }}
+          SO_DIEGO: ${{ inputs.so_diego }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_DIEGO: ${{ secrets.TELEGRAM_DIEGO }}
+          TELEGRAM_BEATRIZ: ${{ secrets.TELEGRAM_BEATRIZ }}

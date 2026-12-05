@@ -76,6 +76,31 @@ direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre.
 - "Gerenciar": adicionar/editar time, importar totais, gerar chaveamento e
   encerrar temporada (estes dois chamam o Apps Script).
 
+## Telegram
+
+Lembretes pelo bot do Telegram, enviados pelo GitHub Actions
+(`.github/workflows/telegram.yml`, script em `telegram/`):
+
+- **12:00** — para cada um, as tarefas que ficaram por fazer ontem.
+- **22:00** — o que falta hoje, com as críticas em destaque e as tarefas paradas
+  há dias; no domingo vem junto o resumo da semana.
+- **Dom, seg e qui às 10:00** — resumo das tabelas de futebol, só pro Diego.
+
+O GitHub pode atrasar uns minutos. Secrets (Settings → Secrets and variables →
+Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`. Para descobrir
+um chat id: a pessoa manda "oi" pro bot e abre
+`https://api.telegram.org/bot<TOKEN>/getUpdates`.
+
+Testar na mão: Actions → **Telegram** → *Run workflow*, escolha a mensagem e
+deixe "só pro Diego" marcado. Localmente, sem enviar:
+`DRY_RUN=1 MENSAGEM=hoje node telegram/enviar.mjs`.
+
+O workflow **Manter agendamentos ativos** faz um commit vazio todo dia 1º, porque
+o GitHub desliga agendamentos depois de 60 dias sem atividade.
+
+O painel abre direto numa aba pelo `#` da URL (`#tarefas`, `#casa`,
+`#financas`, `#futebol`) — é o link que vai nas mensagens.
+
 ## Publicar
 
 A cada publicação, atualize `versao.json` e a constante `VERSAO` em `painel/atualizar.js` com o mesmo valor (data e hora). O painel aberto confere

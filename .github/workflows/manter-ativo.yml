@@ -1,0 +1,22 @@
+name: Manter agendamentos ativos
+
+# O GitHub desliga workflows agendados depois de 60 dias sem atividade no
+# repositório. Um commit vazio por mês evita isso.
+on:
+  schedule:
+    - cron: "0 12 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: mantém agendamentos ativos"
+          git push

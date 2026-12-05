@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodificarDoc } from "../telegram/firestore.js";
+import { diaEmBrasilia, qualMensagem, domingoEmBrasilia } from "../telegram/enviar.mjs";
 import { LINK, pendentesDe, criticas, mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "../telegram/mensagens.js";
 
 test("decodificar converte os tipos do Firestore REST", () => {
@@ -80,4 +81,19 @@ test("mensagemFutebol divide acima de 4096", () => {
   assert.ok(partes.length > 1);
   assert.ok(partes.every((p) => p.length <= 4096));
   assert.match(partes.join("\n"), /Brasil A/);
+});
+
+test("diaEmBrasilia: 01:00 UTC ainda é o dia anterior", () => {
+  assert.equal(diaEmBrasilia(new Date("2026-12-06T01:20:00Z")), "2026-12-05");
+  assert.equal(diaEmBrasilia(new Date("2026-12-05T15:00:00Z")), "2026-12-05");
+  assert.equal(domingoEmBrasilia(new Date("2026-12-07T01:20:00Z")), true); // dom 06/12 22:20 BRT
+  assert.equal(domingoEmBrasilia(new Date("2026-12-06T01:20:00Z")), false); // sáb 05/12
+});
+
+test("qualMensagem pelo cron, mesmo atrasado, e pela escolha manual", () => {
+  assert.equal(qualMensagem("0 15 * * *"), "ontem");
+  assert.equal(qualMensagem("0 1 * * *"), "hoje");
+  assert.equal(qualMensagem("0 13 * * 0,1,4"), "futebol");
+  assert.equal(qualMensagem("", "semana"), "semana");
+  assert.throws(() => qualMensagem("", ""));
 });
