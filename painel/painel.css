@@ -690,6 +690,7 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .fb-chip.acima small { color: var(--perigo); }
 .fb-vazio { color: var(--suave); font-size: 16px; padding: 6px 0; }
 .fb-principal { display: grid; grid-template-columns: 1fr 300px; gap: 14px; align-items: start; }
+.fb-destaques { position: sticky; top: 0; }
 .fb-tabela { display: flex; flex-direction: column; }
 .fb-cab, .fb-linha { display: grid; grid-template-columns: 34px 30px minmax(0, 1fr) 46px 40px 36px 36px 36px 46px 62px 64px; align-items: center; gap: 4px; }
 .fb-cab { padding: 0 6px 6px; color: var(--suave); font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--linha); }
@@ -721,8 +722,30 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .fb-ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
 .fb-ficha-linha { display: flex; justify-content: space-between; min-height: 40px; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--linha) 45%, transparent); font-size: 17px; }
 .fb-ficha-linha span { color: var(--suave); }
+/* Futebol: gráficos */
+.fb-graficos { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
+.fb-graf-col { display: flex; flex-direction: column; gap: 14px; }
+.fb-svg { width: 100%; height: auto; display: block; }
+.fb-eixo { stroke: var(--linha); stroke-width: 1.5; }
+.fb-media { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 5 5; opacity: .6; }
+.fb-rot { fill: var(--suave); font-size: 13px; font-family: inherit; }
+.fb-legenda { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.fb-legenda i, .fb-ved-barra i { display: inline-block; height: 10px; }
+.fb-legenda i { width: 10px; border-radius: 3px; }
+.v { background: var(--diego); } .e { background: var(--suave); } .d { background: var(--perigo); }
+.fb-ved-linha { display: grid; grid-template-columns: 150px 1fr 70px; align-items: center; gap: 10px; min-height: 26px; font-size: 14px; }
+.fb-ved-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-ved-barra { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--bloco-alto); }
+.fb-ved-barra i { height: 100%; }
+.fb-ved-num { color: var(--suave); font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+.fb-legenda-linhas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 14px; }
+.fb-legenda-linhas span { display: inline-flex; align-items: center; gap: 6px; }
+.fb-legenda-linhas i { width: 14px; height: 4px; border-radius: 2px; }
+
 @media (max-width: 900px) {
+  .fb-graficos { grid-template-columns: 1fr; }
   .fb-principal { grid-template-columns: 1fr; }
+  .fb-destaques { position: static; }
   .fb-dest-grade { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 560px) {

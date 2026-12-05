@@ -17,6 +17,7 @@ import { financasVisivel } from "./financas/tela.js";
 import { receberItens as financasItens } from "./financas/contas.js";
 import { vigiarHistorico } from "./futebol/historico.js";
 import { futebolVisivel } from "./futebol/tela.js";
+import "./futebol/graficos.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
