@@ -85,7 +85,18 @@ window.irPara = function (vista) {
   tarefasVisivel(vista === "tarefas");
   financasVisivel(vista === "financas");
   futebolVisivel(vista === "futebol");
+  // O link do Telegram abre com "#tarefas"; ao voltar pro Início o # sai, pra
+  // um recarregamento (ex.: versão nova) não reabrir a aba.
+  if (vista === "inicio" && location.hash) history.replaceState(null, "", location.pathname + location.search);
 };
+
+// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol).
+function abrirPeloHash() {
+  const vista = location.hash.slice(1);
+  if (vista && vista !== vistaAtual && document.getElementById(`vista-${vista}`)) irPara(vista);
+}
+window.addEventListener("hashchange", abrirPeloHash);
+abrirPeloHash();
 
 // Painel de parede: depois de um tempo parado, volta sozinho pro Início.
 let ultimoToque = Date.now();
