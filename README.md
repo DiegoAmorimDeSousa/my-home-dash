@@ -64,6 +64,9 @@ direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre.
 - Gráficos: ataque × defesa, vitórias/empates/derrotas e evolução da posição.
 - Histórico: o painel aberto guarda uma foto por dia da tabela em
   `futebolHistorico/AAAA-MM-DD` (só quando há resultado novo; ~8 KB por dia).
+- Campeões: cada final de mata-mata com vencedor é guardada em
+  `futebolHistorico/campeoes`, então o título continua na lista depois de
+  "Gerar chaveamento" (que apaga a chave).
 - "Gerenciar": adicionar/editar time, importar totais, gerar chaveamento e
   encerrar temporada (estes dois chamam o Apps Script).
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ordenarTabela, zona, destaques, fotoDoDia, posicoesNaFoto, evolucao, chave, diaLocal,
+  campeoesDaChave, juntarCampeoes,
 } from "../painel/futebol/logica.js";
 import { divisoesDe, alocarDivisao } from "../painel/futebol/divisoes.js";
 
@@ -94,4 +95,31 @@ test("divisoes: alocarDivisao pula divisão cheia", () => {
 
 test("diaLocal", () => {
   assert.equal(diaLocal(new Date(2026, 0, 5, 23, 30)), "2026-01-05");
+});
+
+test("campeoesDaChave pega o vencedor da Final de cada torneio", () => {
+  const confs = [
+    { fase: "Fase de 32", slot: 0, time1: "Goiás", time2: "Bahia" },
+    { fase: "Final", slot: 0, time1: "Goiás", time2: "Palmeiras", vencedor: "Goiás" },
+    { fase: "Final", slot: 0, time1: "", time2: "", vencedor: "", torneio: "mundo" },
+  ];
+  const r = campeoesDaChave(confs);
+  assert.equal(r.length, 1);
+  assert.deepEqual([r[0].torneio, r[0].campeao, r[0].vice], ["brasil", "Goiás", "Palmeiras"]);
+  assert.ok(r[0].chave.startsWith("brasil|Goiás|Palmeiras|"));
+  // outra chave (outros jogos na 1ª fase) com a mesma final é outro título
+  const r2 = campeoesDaChave([{ ...confs[0], time2: "Ceará" }, confs[1]]);
+  assert.notEqual(r2[0].chave, r[0].chave);
+});
+
+test("juntarCampeoes não duplica e põe os novos primeiro", () => {
+  const salvos = [{ torneio: "brasil", campeao: "Flamengo", vice: "Bahia", chave: "k1", em: "2026-10-01" }];
+  const atuais = [{ torneio: "brasil", campeao: "Goiás", vice: "Palmeiras", chave: "k2" }];
+  const { lista, novos } = juntarCampeoes(salvos, atuais, "2026-12-04");
+  assert.deepEqual(lista.map((c) => c.campeao), ["Goiás", "Flamengo"]);
+  assert.equal(novos.length, 1);
+  assert.equal(novos[0].em, "2026-12-04");
+  const de2 = juntarCampeoes(lista, atuais, "2026-12-10");
+  assert.equal(de2.novos.length, 0);
+  assert.equal(de2.lista.length, 2);
 });

@@ -1,6 +1,6 @@
 // Sub-aba Mata-mata: chave em colunas (primeira fase → final), com rolagem
 // horizontal, e o salão dos campeões.
-import { ganchos, render } from "./tela.js";
+import { ganchos, render, listaDeCampeoes } from "./tela.js";
 import { estado } from "./estado.js";
 import { chave } from "./logica.js";
 import { esc } from "../util.js";
@@ -46,22 +46,33 @@ function chaveHtml() {
     </div></div>`;
 }
 
+const dataBr = (dia) => (dia ? dia.split("-").reverse().join("/") : "");
+
 function campeoesHtml() {
-  const lista = estado.temporadas || [];
-  const corpo = lista.length
-    ? `<div class="mm-temporadas">${lista.map((s) => `<div class="mm-temporada">
-        <b class="mm-ano">${esc(s.ano)}</b>
-        <span>🏆 Campeão geral: <b>${esc(s.campeaoGeral || "—")}</b></span>
-        <span class="mm-divs">${Object.entries(s.campeoesPorDivisao || {}).map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(" · ")}</span>
-      </div>`).join("")}</div>`
-    : '<p class="fb-vazio">Nenhuma temporada encerrada ainda.</p>';
-  return `<section class="bloco"><div class="titulo-bloco"><h2>Campeões</h2></div>${corpo}</section>`;
+  const logos = {};
+  (estado.times || []).forEach((t) => { if (t.logo) logos[t.nome] = t.logo; });
+  const titulos = listaDeCampeoes().lista;
+  const cards = titulos.map((c) => `<div class="mm-titulo">
+      ${logos[c.campeao] ? `<img src="${esc(logos[c.campeao])}" alt="" loading="lazy">` : '<span class="mm-sem"></span>'}
+      <div><span class="mm-titulo-torneio">🏆 Mata-mata ${esc(TORNEIOS[c.torneio] || c.torneio)}${c.em ? ` · ${esc(dataBr(c.em))}` : ""}</span>
+        <b>${esc(c.campeao)}</b>${c.vice ? `<small>vice: ${esc(c.vice)}</small>` : ""}</div>
+    </div>`);
+  const temporadas = (estado.temporadas || []).map((s) => `<div class="mm-temporada">
+      <b class="mm-ano">${esc(s.ano)}</b>
+      <span>🏆 Campeão geral: <b>${esc(s.campeaoGeral || "—")}</b></span>
+      <span class="mm-divs">${Object.entries(s.campeoesPorDivisao || {}).map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(" · ")}</span>
+    </div>`);
+  const corpo = cards.length || temporadas.length
+    ? `${cards.length ? `<div class="mm-titulos">${cards.join("")}</div>` : ""}${temporadas.length ? `<div class="mm-temporadas">${temporadas.join("")}</div>` : ""}`
+    : '<p class="fb-vazio">Nenhum campeão ainda.</p>';
+  const aviso = estado.erroCampeoes && cards.length ? '<p class="mm-info">Os títulos antigos só ficam guardados depois de liberar "futebolHistorico" nas regras do Firestore.</p>' : "";
+  return `<section class="bloco mm-campeoes"><div class="titulo-bloco"><h2>Campeões</h2><span>${cards.length + temporadas.length}</span></div>${corpo}${aviso}</section>`;
 }
 
 ganchos.matamata = () => `
+  ${campeoesHtml()}
   <div class="fb-chips">${Object.entries(TORNEIOS).map(([k, r]) => `<button class="fb-chip ${k === torneio ? "ativo" : ""}" onclick="futebol.torneio('${k}')">${r}</button>`).join("")}</div>
-  <section class="bloco mm"><div class="titulo-bloco"><h2>Mata-mata — ${esc(TORNEIOS[torneio])}</h2></div>${chaveHtml()}</section>
-  ${campeoesHtml()}`;
+  <section class="bloco mm"><div class="titulo-bloco"><h2>Mata-mata — ${esc(TORNEIOS[torneio])}</h2></div>${chaveHtml()}</section>`;
 
 window.futebol = Object.assign(window.futebol || {}, {
   torneio(t) { torneio = t; render(); },

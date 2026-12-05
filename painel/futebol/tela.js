@@ -1,8 +1,8 @@
 // Aba Futebol (nativa): Tabela (divisões, classificação, destaques, gráficos)
 // e Mata-mata; "Gerenciar" abre as ações raras numa folha.
 import { estado } from "./estado.js";
-import { ouvirTimes, ouvirMatamata, ouvirTemporadas } from "./dados.js";
-import { ordenarTabela, zona, destaques } from "./logica.js";
+import { ouvirTimes, ouvirMatamata, ouvirTemporadas, ouvirCampeoes, salvarCampeoes } from "./dados.js";
+import { ordenarTabela, zona, destaques, campeoesDaChave, juntarCampeoes, diaLocal } from "./logica.js";
 import { divisoesDe, contagem, LIMITE_DIVISAO } from "./divisoes.js";
 import { codigoDoTime, codigoParaEmoji } from "./paises.js";
 import { esc } from "../util.js";
@@ -26,9 +26,27 @@ export function iniciarFutebolAba() {
   if (iniciado) return;
   iniciado = true;
   const falhou = (e) => { console.error("Futebol:", e); estado.erro = true; render(); };
-  ouvirTimes((l) => { estado.times = l; estado.erro = false; render(); }, falhou);
-  ouvirMatamata((l) => { estado.confrontos = l; render(); }, falhou);
+  ouvirTimes((l, parcial) => { estado.times = l; estado.parcial = parcial; estado.erro = false; render(); }, falhou);
+  ouvirMatamata((l) => { estado.confrontos = l; guardarCampeoes(); render(); }, falhou);
   ouvirTemporadas((l) => { estado.temporadas = l; render(); }, console.error);
+  ouvirCampeoes((l) => { estado.campeoes = l; estado.erroCampeoes = false; guardarCampeoes(); render(); },
+    (e) => { console.error("Campeões do futebol:", e); estado.erroCampeoes = true; render(); });
+}
+
+// Títulos da chave atual + os salvos (novos primeiro). Sem permissão de salvar,
+// ainda mostra o da chave atual.
+export function listaDeCampeoes() {
+  const atuais = campeoesDaChave(estado.confrontos || []);
+  return juntarCampeoes(estado.campeoes || [], atuais, diaLocal(new Date()));
+}
+
+let salvando = false;
+function guardarCampeoes() {
+  if (salvando || !estado.confrontos || !estado.campeoes || estado.erroCampeoes) return;
+  const { lista, novos } = listaDeCampeoes();
+  if (!novos.length) return;
+  salvando = true;
+  salvarCampeoes(lista).catch((e) => console.error("Salvar campeões:", e)).finally(() => { salvando = false; });
 }
 
 export function futebolVisivel(sim) {
@@ -121,7 +139,8 @@ export function render() {
   let corpo;
   if (estado.erro) corpo = '<div class="bloco"><p class="erro">Não consegui ler o futebol.</p></div>';
   else if (!estado.times) corpo = '<div class="bloco"><p class="carregando">Carregando tabela…</p></div>';
-  else corpo = subAba === "tabela" ? tabelaAbaHtml() : ganchos.matamata();
+  else corpo = (estado.parcial ? '<p class="fb-parcial">Sem conexão com o servidor: mostrando o que estava salvo no aparelho (pode faltar time).</p>' : "")
+    + (subAba === "tabela" ? tabelaAbaHtml() : ganchos.matamata());
   raiz.innerHTML = `<div class="fb">
     <div class="fn-acoes">
       <div class="fn-subabas" role="tablist">

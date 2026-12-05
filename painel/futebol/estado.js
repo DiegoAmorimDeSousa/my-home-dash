@@ -1,2 +1,3 @@
 // Estado compartilhado pelas partes da aba Futebol.
-export const estado = { times: null, confrontos: null, temporadas: null, erro: false };
+// campeoes: títulos de mata-mata salvos (null = lendo; erroCampeoes = sem permissão).
+export const estado = { times: null, confrontos: null, temporadas: null, campeoes: null, parcial: false, erroCampeoes: false, erro: false };
