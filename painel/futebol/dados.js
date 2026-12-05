@@ -8,8 +8,17 @@ import {
 export const URL_APPS_SCRIPT =
   "https://script.google.com/macros/s/AKfycbyzVZOl7vbrtlVtre_12NFn-UqkT0zAJuEN_u865x6gDMnY6jesiNTZ44thrlOqb6hoTw/exec";
 
-export const ouvirTimes = (cb, erro = console.error) =>
-  onSnapshot(collection(db, "times"), (s) => cb(s.docs.map((d) => ({ ...d.data(), slug: d.id }))), erro);
+// A primeira resposta pode vir do cache local com só parte dos times (os que o
+// Início já tinha lido). Com rede, espera a resposta completa do servidor —
+// senão contagens de divisão e a tabela sairiam erradas.
+export function ouvirTimes(cb, erro = console.error) {
+  let doServidor = false;
+  return onSnapshot(collection(db, "times"), { includeMetadataChanges: true }, (s) => {
+    if (!s.metadata.fromCache) doServidor = true;
+    else if (!doServidor && navigator.onLine) return;
+    cb(s.docs.map((d) => ({ ...d.data(), slug: d.id })));
+  }, erro);
+}
 export const ouvirMatamata = (cb, erro = console.error) =>
   onSnapshot(collection(db, "matamata"), (s) => cb(s.docs.map((d) => d.data())), erro);
 export const ouvirTemporadas = (cb, erro = console.error) =>
