@@ -12,6 +12,15 @@ import { render } from "./tela.js";
 const $ = (id) => document.getElementById(id);
 const filtrosPadrao = () => ({ mes: chaveMes(new Date()), cat: "", metodo: "", dono: "", busca: "" });
 let filtros = filtrosPadrao();
+let mesDoPadrao = filtros.mes;
+// O painel fica dias aberto: na virada do mês, o filtro que estava no mês
+// atual acompanha o mês novo.
+function acompanharMes() {
+  const agora = chaveMes(new Date());
+  if (agora === mesDoPadrao) return;
+  if (filtros.mes === mesDoPadrao) filtros.mes = agora;
+  mesDoPadrao = agora;
+}
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const ddmm = (d) => (d ? `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}` : "--");
@@ -38,6 +47,7 @@ function listaHtml() {
 }
 
 export function movimentacoesHtml() {
+  acompanharMes();
   const lista = estado.transacoes;
   const meses = [...mesesComDados(lista, new Date()).map((m) => [m, rotuloMes(m)]), ["todos", "Todos os meses"]];
   const metodos = [...new Map(lista.map((t) => [chaveMetodo(t.metodo), metodoLabel(t.metodo)])).entries()];
@@ -64,7 +74,7 @@ function folhaEdicao(t, r) {
   abrirFolha(`<h3>Editar gasto</h3>
     <form class="lg-form" onsubmit="event.preventDefault(); financas.salvarEdicao('${esc(t.id)}')">
       <label class="casa-campo lg-largo"><span>Descrição</span><input name="descricao" type="text" value="${esc(r.descricao)}" required></label>
-      <label class="casa-campo"><span>Valor (R$)</span><input name="valor" type="number" step="0.01" min="0.01" inputmode="decimal" value="${esc(r.valor)}" required></label>
+      <label class="casa-campo"><span>Valor (R$)</span><input name="valor" type="number" step="0.01" inputmode="decimal" value="${esc(r.valor)}" required></label>
       <label class="casa-campo"><span>Data</span><input name="data" type="date" value="${esc(r.data)}" required></label>
       <label class="casa-campo"><span>Categoria</span><input name="categoria" type="text" list="fn-cats" value="${esc(r.categoria)}" placeholder="Outros"></label>
       <datalist id="fn-cats">${categoriasConhecidas(estado.transacoes).map((c) => `<option value="${esc(c)}">`).join("")}</datalist>

@@ -7,7 +7,7 @@ import { lerLista, DONOS } from "./colar.js";
 import { categoriasConhecidas, metodosConhecidos, metodoLabel, chaveMetodo } from "./categorias.js";
 import { inserirTransacoes } from "./dados.js";
 import { esc, brl } from "../util.js";
-import { abrirFolha, fecharFolha, folhaAberta } from "../folha.js";
+import { abrirFolha, fecharFolha, folhaAberta, avisar } from "../folha.js";
 
 const CHAVE_DONO = "financas_ultimo_dono";
 let linhas = [];
@@ -133,6 +133,7 @@ window.financas.ng = {
         ? "O banco recusou: as regras do Firestore precisam liberar create em transacoes."
         : "Não consegui salvar. Confira a conexão e tente de novo.";
       if (folhaAberta() && $f(".ng-linhas")) desenhar(msg, true);
+      else avisar({ titulo: "Os gastos não foram salvos", texto: `${msg} As linhas continuam na folha "Inserir gastos".` });
     } finally {
       salvando = false;
     }

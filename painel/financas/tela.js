@@ -35,7 +35,8 @@ export function iniciarFinancasAba() {
 
 export function financasVisivel(sim) {
   visivel = sim;
-  if (sim) { iniciarFinancasAba(); render(); }
+  // Um redesenho adiado pode ter ficado preso se o campo sumiu sem "blur".
+  if (sim) { pendente = false; iniciarFinancasAba(); render(); }
 }
 
 // ── Visão ───────────────────────────────────────────────────────────────────

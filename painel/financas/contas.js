@@ -18,6 +18,7 @@ const brlN = (v) => brl(Number(v) || 0);
 let meses = null;           // id do documento → dados (null = carregando)
 let erro = false;
 let mesVisto = chaveMes(new Date());
+let mesDeHoje = mesVisto; // na virada do mês, quem olhava o mês atual passa pro novo
 let criando = false;
 let itensCasa = null;
 let ouvindo = false;
@@ -156,6 +157,11 @@ export function renderContas(el) {
   iniciar();
   if (!el) return;
   const atual = chaveMes(new Date());
+  if (atual !== mesDeHoje) {
+    if (mesVisto === mesDeHoje) mesVisto = atual;
+    mesDeHoje = atual;
+    if (meses) autoCriar();
+  }
   const nav = `<div class="ct-nav">
     <button onclick="financas.ct.mes(-1)" aria-label="Mês anterior">◀</button>
     <span>${rotuloMes(mesVisto)}</span>
