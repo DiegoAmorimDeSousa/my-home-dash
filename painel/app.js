@@ -1,6 +1,6 @@
 // Painel da casa (index.html): relógio, clima, navegação entre abas e a tela
 // de Início — tarefas de hoje (marcáveis), boss, gastos do mês e futebol.
-// Tarefas, Casa e Finanças são abas nativas; Futebol abre o módulo num iframe.
+// Todas as abas (Tarefas, Casa, Finanças, Futebol) são nativas.
 import { db, entrar, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
 import {
   iniciarStore, onStoreChange, getOwners, exportState, processRollover, getBossState, todayStr,
@@ -16,6 +16,7 @@ import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from 
 import { financasVisivel } from "./financas/tela.js";
 import { receberItens as financasItens } from "./financas/contas.js";
 import { vigiarHistorico } from "./futebol/historico.js";
+import { futebolVisivel } from "./futebol/tela.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
@@ -79,23 +80,12 @@ window.irPara = function (vista) {
   casaVisivel(vista === "casa");
   tarefasVisivel(vista === "tarefas");
   financasVisivel(vista === "financas");
-  // Carrega o módulo só na primeira vez que a aba abre (economiza leituras do banco).
-  document.querySelectorAll(`#vista-${vista} iframe[data-src]`).forEach((f) => {
-    if (!f.getAttribute("src")) f.src = f.dataset.src;
-  });
+  futebolVisivel(vista === "futebol");
 };
-
-// Os módulos mandam a altura do conteúdo; o iframe cresce e a aba rola.
-window.addEventListener("message", (e) => {
-  if (!e.data?.height || !e.data.id) return;
-  const f = $(e.data.id);
-  if (f && f.tagName === "IFRAME") f.style.height = `${Math.max(300, e.data.height + 24)}px`;
-});
 
 // Painel de parede: depois de um tempo parado, volta sozinho pro Início.
 let ultimoToque = Date.now();
 ["pointerdown", "keydown", "wheel"].forEach((ev) => window.addEventListener(ev, () => { ultimoToque = Date.now(); }, { passive: true }));
-window.addEventListener("blur", () => { ultimoToque = Date.now(); }); // toque dentro de iframe
 setInterval(() => {
   if (vistaAtual !== "inicio" && Date.now() - ultimoToque > VOLTAR_INICIO_MIN * 60 * 1000) irPara("inicio");
 }, 15000);

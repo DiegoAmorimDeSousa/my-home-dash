@@ -49,7 +49,7 @@
       </div>
     </section>
 
-    <!-- Tarefas, Casa e Finanças são nativas; Futebol abre o módulo num iframe, carregado só quando a aba abre -->
+    <!-- Todas as abas são nativas; cada uma só liga seus ouvintes do banco na primeira vez que abre -->
     <section class="vista" id="vista-tarefas" aria-label="Tarefas">
       <div id="tarefas-raiz"><div class="bloco"><p class="carregando">Carregando tarefas…</p></div></div>
     </section>
@@ -60,7 +60,7 @@
       <div id="financas-raiz"><div class="bloco"><p class="carregando">Carregando finanças…</p></div></div>
     </section>
     <section class="vista" id="vista-futebol" aria-label="Futebol">
-      <iframe class="modulo" id="frame-futebol" data-src="modulos/futebol/futebol.html?frameId=frame-futebol" title="Futebol"></iframe>
+      <div id="futebol-raiz"><div class="bloco"><p class="carregando">Carregando futebol…</p></div></div>
     </section>
   </main>
 

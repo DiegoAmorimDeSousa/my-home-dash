@@ -67,11 +67,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .vistas { position: relative; min-height: 0; }
 .vista { display: none; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 .vista.ativa { display: block; }
-.vista .modulo {
-  display: block; width: 100%; border: 0; height: 600px;
-  border-radius: var(--raio-grande); background: var(--bloco);
-}
-.vista .modulo + .modulo { margin-top: 14px; }
 
 /* ── INÍCIO ── */
 .inicio {
@@ -684,3 +679,58 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
   .ct-conta .ct-x, .ct-conta .ct-add { grid-column: 3; grid-row: 1; }
 }
 @media (max-width: 560px) { .ct-pessoas { grid-template-columns: 1fr; } }
+
+/* ── Aba Futebol ──────────────────────────────────────────────────────────── */
+.fb { display: flex; flex-direction: column; gap: 14px; padding-bottom: 14px; }
+.fb-gerenciar { min-height: 52px; padding: 0 20px; border-radius: var(--raio); background: var(--bloco); color: var(--texto); font-weight: 600; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-chip { min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--bloco); color: var(--suave); font-weight: 600; }
+.fb-chip small { margin-left: 4px; font-size: 13px; opacity: .8; }
+.fb-chip.ativo { background: var(--dois); color: var(--fundo); }
+.fb-chip.acima small { color: var(--perigo); }
+.fb-vazio { color: var(--suave); font-size: 16px; padding: 6px 0; }
+.fb-principal { display: grid; grid-template-columns: 1fr 300px; gap: 14px; align-items: start; }
+.fb-tabela { display: flex; flex-direction: column; }
+.fb-cab, .fb-linha { display: grid; grid-template-columns: 34px 30px minmax(0, 1fr) 46px 40px 36px 36px 36px 46px 62px 64px; align-items: center; gap: 4px; }
+.fb-cab { padding: 0 6px 6px; color: var(--suave); font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--linha); }
+.fb-linha { min-height: 48px; padding: 0 6px; border-radius: 10px; font-size: 16px; border-bottom: 1px solid color-mix(in srgb, var(--linha) 45%, transparent); }
+.fb-linha:active { background: var(--bloco-alto); }
+.fb-c { text-align: center; font-variant-numeric: tabular-nums; }
+.fb-linha b.fb-c { font-weight: 700; }
+.fb-pct { color: var(--bia); font-weight: 600; }
+.fb-placar { color: var(--suave); font-size: 13px; }
+.fb-pos { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 8px; padding: 2px 0; }
+.fb-pos.lider { background: var(--aviso); color: var(--fundo); }
+.fb-pos.g6 { color: var(--diego); }
+.fb-pos.z6 { color: var(--perigo); }
+.fb-seta { font-size: 12px; font-weight: 700; color: var(--suave); text-align: center; }
+.fb-seta.sobe { color: var(--diego); } .fb-seta.desce { color: var(--perigo); }
+.fb-time { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fb-bandeira { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; flex: none; font-size: 14px; line-height: 14px; }
+.fb-escudo { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.fb-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-dest-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fb-dest { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: var(--raio); background: var(--bloco-alto); text-align: center; }
+.fb-dest-rotulo { font-size: 12px; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .4px; }
+.fb-dest-escudo { width: 34px; height: 34px; object-fit: contain; }
+.fb-dest b { font-family: var(--fonte-display); font-size: 24px; font-weight: 700; line-height: 1; }
+.fb-dest-time { font-size: 13px; color: var(--suave); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-ficha-topo { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.fb-ficha-topo .lg-sub { display: flex; align-items: center; gap: 6px; margin: 0; }
+.fb-ficha-escudo { width: 56px; height: 56px; object-fit: contain; }
+.fb-ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.fb-ficha-linha { display: flex; justify-content: space-between; min-height: 40px; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--linha) 45%, transparent); font-size: 17px; }
+.fb-ficha-linha span { color: var(--suave); }
+@media (max-width: 900px) {
+  .fb-principal { grid-template-columns: 1fr; }
+  .fb-dest-grade { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 560px) {
+  .fb-cab, .fb-linha { grid-template-columns: 26px minmax(0, 1fr) 36px 30px 34px 50px; gap: 2px; padding: 0 2px; }
+  .fb-x, .fb-seta { display: none; }
+  .fb-linha { font-size: 15px; }
+  .fb-bandeira { display: none; }
+  .fb-dest-grade { grid-template-columns: 1fr 1fr; }
+  .fb-ficha { grid-template-columns: 1fr; }
+  .fb-gerenciar { flex: 1; text-align: center; }
+}
