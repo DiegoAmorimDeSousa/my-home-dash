@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodificarDoc } from "../telegram/firestore.js";
+import { LINK, pendentesDe, criticas, mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "../telegram/mensagens.js";
 
 test("decodificar converte os tipos do Firestore REST", () => {
   const doc = { name: "projects/p/databases/(default)/documents/times/goias", fields: {
@@ -14,4 +15,69 @@ test("decodificar converte os tipos do Firestore REST", () => {
     nome: "Goiás", pontos: 138, ap: 56.8, ok: true, nada: null, quando: "2026-12-04T10:00:00Z",
     lista: ["a", 2], vazia: [], log: { "2026-12-04": { Dois: { t1: { por: "Diego" } } } },
   });
+});
+
+const st = {
+  owners: ["Diego", "Beatriz"],
+  tasks: {
+    Diego: [{ id: "agua", nome: "Beber água", dano: 30, criadoEm: "2026-11-01" },
+            { id: "acad", nome: "Academia", dano: 80, criadoEm: "2026-11-01" }],
+    Beatriz: [{ id: "ler", nome: "Ler <10> páginas", criadoEm: "2026-11-01" }],
+    Dois: [{ id: "louca", nome: "Lavar louça", criadoEm: "2026-11-01" },
+           { id: "colchao", nome: "Virar colchão", criadoEm: "2026-09-01", repete: { tipo: "intervalo", cada: 3, unidade: "mes" } }],
+  },
+  log: {
+    "2026-12-01": { Diego: { agua: true } },
+    "2026-12-04": { Diego: { acad: true }, Dois: { louca: { por: "Beatriz" } } },
+    "2026-12-05": { Beatriz: { ler: true } },
+  },
+  boss: { current: { vidaAtual: 400, vidaMaxima: 1000 } },
+};
+
+test("pendentes e críticas do Diego hoje", () => {
+  const p = pendentesDe(st, "Diego", "2026-12-05");
+  // colchão nunca feito: vence em criadoEm (09-01) → 95 dias de atraso; acad e louça empatam em 1 → dano 80 antes de 30
+  assert.deepEqual(p.map((x) => [x.task.id, x.dias]), [["colchao", 95], ["agua", 4], ["acad", 1], ["louca", 1]]);
+});
+
+test("criticas: até 3 com 2+ dias; sem nenhuma, a de maior dano", () => {
+  assert.deepEqual(criticas(pendentesDe(st, "Diego", "2026-12-05")).map((x) => x.task.id), ["colchao", "agua"]);
+  const so = [{ task: { id: "a", dano: 30 }, dias: 1 }, { task: { id: "b", dano: 80 }, dias: 1 }];
+  assert.deepEqual(criticas(so.sort((x, y) => y.task.dano - x.task.dano)).map((x) => x.task.id), ["b"]);
+});
+
+test("dos dois: feita por um some para os dois; pendente aparece para os dois", () => {
+  assert.ok(!pendentesDe(st, "Beatriz", "2026-12-04").some((x) => x.task.id === "louca"));
+  assert.ok(pendentesDe(st, "Beatriz", "2026-12-05").some((x) => x.task.id === "louca"));
+  assert.ok(!pendentesDe(st, "Beatriz", "2026-12-05").some((x) => x.task.id === "agua"));
+});
+
+test("mensagemHoje: críticas, escapa HTML e traz o link", () => {
+  const m = mensagemHoje(st, "Beatriz", "2026-12-05");
+  assert.match(m, /Lavar louça/);
+  assert.doesNotMatch(m, /Ler <10>/);
+  assert.match(mensagemOntem(st, "Beatriz", "2026-12-05"), /Ler &lt;10&gt; páginas/);
+  assert.ok(m.includes(LINK));
+});
+
+test("mensagemOntem sem pendências dá parabéns (intervalo atrasado não conta)", () => {
+  const tudo = { ...st, log: { ...st.log, "2026-12-04": { ...st.log["2026-12-04"], Diego: { acad: true, agua: true } } } };
+  assert.match(mensagemOntem(tudo, "Diego", "2026-12-05"), /fez tudo/);
+  assert.doesNotMatch(mensagemOntem(st, "Diego", "2026-12-05"), /colchão/);
+});
+
+test("mensagemSemana traz porcentagem e boss", () => {
+  const m = mensagemSemana(st, "Diego", "2026-12-05");
+  assert.match(m, /\d+%/);
+  assert.match(m, /400\s*\/\s*1000/);
+});
+
+test("mensagemFutebol divide acima de 4096", () => {
+  const times = Array.from({ length: 300 }, (_, i) => ({ nome: `Time ${"x".repeat(30)} ${i}`, slug: `t${i}`,
+    pais: i % 2 ? "Brasil" : "Mundo", divisao: "ABCDE"[Math.floor(i / 2) % 5], pontos: i, jogos: 10, vitorias: 1, empates: 1, derrotas: 1,
+    golsMarcados: i, golsSofridos: 5, tendencia: "sobe", posicaoAnterior: 3, posicaoAtual: 1 }));
+  const partes = mensagemFutebol(times);
+  assert.ok(partes.length > 1);
+  assert.ok(partes.every((p) => p.length <= 4096));
+  assert.match(partes.join("\n"), /Brasil A/);
 });
