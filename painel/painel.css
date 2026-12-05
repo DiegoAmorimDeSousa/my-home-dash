@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .clima-dia b { color: var(--texto); font-weight: 600; }
 
 /* ── VISTAS ── */
-.vistas { position: relative; min-height: 0; }
+.vistas { position: relative; min-height: 0; min-width: 0; }
 .vista { display: none; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 .vista.ativa { display: block; }
 
@@ -757,3 +757,29 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
   .fb-ficha { grid-template-columns: 1fr; }
   .fb-gerenciar { flex: 1; text-align: center; }
 }
+
+/* Futebol: mata-mata */
+.mm-info { color: var(--suave); font-size: 14px; margin: -4px 0 10px; }
+.mm-rolagem { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+.mm-chave { display: flex; gap: 18px; min-width: max-content; }
+.mm-fase { display: flex; flex-direction: column; width: 240px; }
+.mm-fase-nome { text-align: center; font-size: 13px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+.mm-coluna { height: var(--mm-h); display: flex; flex-direction: column; justify-content: space-around; }
+.mm-confronto { border-radius: 12px; background: var(--bloco-alto); padding: 4px 8px; }
+.mm-time { display: grid; grid-template-columns: 22px 1fr auto auto auto; align-items: center; gap: 6px; min-height: 36px; font-size: 15px; }
+.mm-time + .mm-time { border-top: 1px solid var(--linha); }
+.mm-time img, .mm-sem { width: 22px; height: 22px; object-fit: contain; }
+.mm-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-time.vazio .mm-nome { color: var(--suave); opacity: .6; }
+.mm-time.venceu .mm-nome { color: var(--diego); font-weight: 700; }
+.mm-placar { min-width: 24px; text-align: center; padding: 2px 4px; border-radius: 6px; background: var(--bloco); font-variant-numeric: tabular-nums; font-size: 14px; }
+.mm-placar.agr { background: var(--bia); color: var(--fundo); font-weight: 700; }
+.mm-campeao { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; border-radius: var(--raio); border: 2px dashed var(--diego); text-align: center; }
+.mm-campeao img { width: 56px; height: 56px; object-fit: contain; }
+.mm-campeao span { font-size: 13px; color: var(--suave); font-weight: 700; }
+.mm-campeao b { font-family: var(--fonte-display); font-size: 22px; color: var(--diego); }
+.mm-temporadas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.mm-temporada { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--raio); background: var(--bloco-alto); }
+.mm-ano { font-family: var(--fonte-display); font-size: 22px; }
+.mm-divs { color: var(--suave); font-size: 14px; }
+@media (max-width: 560px) { .mm-fase { width: 210px; } }
