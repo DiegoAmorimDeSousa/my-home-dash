@@ -11,7 +11,8 @@ import { entrar, lerDoc, lerColecao } from "./firestore.js";
 import { mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "./mensagens.js";
 
 const FUSO = "America/Sao_Paulo";
-const CRONS = { "0 15 * * *": "ontem", "0 1 * * *": "hoje", "0 13 * * 0,1,4": "futebol" };
+// Minuto 7: a hora cheia é quando o GitHub mais atrasa ou pula agendamentos.
+const CRONS = { "7 15 * * *": "ontem", "7 1 * * *": "hoje", "7 13 * * 0,1,4": "futebol" };
 const ESCOLHAS = ["ontem", "hoje", "semana", "futebol"];
 
 export const diaEmBrasilia = (data) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(data);

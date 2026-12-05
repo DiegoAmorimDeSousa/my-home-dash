@@ -91,9 +91,36 @@ test("diaEmBrasilia: 01:00 UTC ainda é o dia anterior", () => {
 });
 
 test("qualMensagem pelo cron, mesmo atrasado, e pela escolha manual", () => {
-  assert.equal(qualMensagem("0 15 * * *"), "ontem");
-  assert.equal(qualMensagem("0 1 * * *"), "hoje");
-  assert.equal(qualMensagem("0 13 * * 0,1,4"), "futebol");
+  assert.equal(qualMensagem("7 15 * * *"), "ontem");
+  assert.equal(qualMensagem("7 1 * * *"), "hoje");
+  assert.equal(qualMensagem("7 13 * * 0,1,4"), "futebol");
   assert.equal(qualMensagem("", "semana"), "semana");
   assert.throws(() => qualMensagem("", ""));
+});
+
+// ── correções da revisão ──
+const semanal = {
+  owners: ["Diego", "Beatriz"],
+  tasks: {
+    Diego: [{ id: "lixo", nome: "Tirar lixo", criadoEm: "2026-11-01", repete: { tipo: "semana", dias: [1] } }], // segunda
+    Beatriz: [], Dois: [],
+  },
+  log: { "2026-11-30": { Diego: { lixo: true } } }, // segunda 30/11 feita
+};
+
+test("semanal em dia não aparece como parada nem crítica", () => {
+  assert.doesNotMatch(mensagemHoje(semanal, "Diego", "2026-12-05"), /Tirar lixo/); // sábado
+  const seg = pendentesDe(semanal, "Diego", "2026-12-07");                          // segunda, ainda não feita
+  assert.deepEqual(seg.map((x) => x.dias), [1]);
+  assert.doesNotMatch(mensagemHoje(semanal, "Diego", "2026-12-07"), /sem fazer/);
+  assert.deepEqual(pendentesDe(semanal, "Diego", "2026-12-14").map((x) => x.dias), [2]); // faltou 07/12 e 14/12
+});
+
+test("tarefa pendente não se repete em 'Há dias sem fazer'", () => {
+  const muitas = {
+    owners: ["Diego"], log: {},
+    tasks: { Diego: ["a", "b", "c", "d", "e"].map((id) => ({ id, nome: `Diária ${id}`, criadoEm: "2026-11-25" })), Dois: [] },
+  };
+  const m = mensagemHoje(muitas, "Diego", "2026-12-05");
+  for (const id of ["a", "b", "c", "d", "e"]) assert.equal(m.split(`Diária ${id}`).length - 1, 1, `Diária ${id} repetida`);
 });

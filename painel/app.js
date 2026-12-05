@@ -85,18 +85,18 @@ window.irPara = function (vista) {
   tarefasVisivel(vista === "tarefas");
   financasVisivel(vista === "financas");
   futebolVisivel(vista === "futebol");
-  // O link do Telegram abre com "#tarefas"; ao voltar pro Início o # sai, pra
-  // um recarregamento (ex.: versão nova) não reabrir a aba.
-  if (vista === "inicio" && location.hash) history.replaceState(null, "", location.pathname + location.search);
 };
 
-// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol).
+// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol) —
+// é o link das mensagens do Telegram. Só depois do login (as abas começam a ler
+// o banco ao abrir). Usado o #, ele sai da URL: tocar no link de novo volta a
+// funcionar e um recarregamento (ex.: versão nova) não reabre a aba.
 function abrirPeloHash() {
   const vista = location.hash.slice(1);
-  if (vista && vista !== vistaAtual && document.getElementById(`vista-${vista}`)) irPara(vista);
+  if (!vista) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (vista !== vistaAtual && document.getElementById(`vista-${vista}`)) irPara(vista);
 }
-window.addEventListener("hashchange", abrirPeloHash);
-abrirPeloHash();
 
 // Painel de parede: depois de um tempo parado, volta sozinho pro Início.
 let ultimoToque = Date.now();
@@ -310,6 +310,8 @@ entrar().then(() => {
   ouvirGastosDoMes();
   ouvirFutebol();
   vigiarHistorico(); // foto diária da tabela pros gráficos do Futebol
+  abrirPeloHash();
+  window.addEventListener("hashchange", abrirPeloHash);
   // Mês novo com o painel aberto: troca a consulta.
   let mes = new Date().getMonth();
   setInterval(() => { if (new Date().getMonth() !== mes) { mes = new Date().getMonth(); ouvirGastosDoMes(); pararOrcamento(); pararOrcamento = ouvirOrcamentoDoMes(); } }, 60000);

@@ -15,13 +15,21 @@ const dano = (task) => Number(task.dano) || 30;
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const rodape = `👉 <a href="${LINK}">Abrir o painel</a>`;
 
-// Dias desde a última vez feita (intervalo: dias de atraso). 0 se feita no dia.
+// Quantas vezes venceu sem ser feita desde a última conclusão (contando o
+// próprio dia, se vence e não foi feita). Pra diária é o número de dias; pra
+// semanal, só os dias da semana dela. Intervalo: dias de atraso.
 export function diasSemFazer(st, lista, task, dia) {
   const log = st.log || {};
   if (feita(log, lista, task.id, dia)) return 0;
   if (tipo(task) === "intervalo") return atrasoDias(task, log, lista, dia);
-  const desde = ultimaConclusao(log, lista, task.id, dia) || task.criadoEm || dia;
-  return Math.max(0, diasEntre(desde, dia));
+  const ultima = ultimaConclusao(log, lista, task.id, dia);
+  let cursor = ultima ? somarDias(ultima, 1) : task.criadoEm || dia;
+  if (diasEntre(cursor, dia) > 400) cursor = somarDias(dia, -400);
+  let faltas = 0;
+  for (; cursor <= dia; cursor = somarDias(cursor, 1)) {
+    if (venceNoDia(task, log, lista, cursor) && !feita(log, lista, task.id, cursor)) faltas++;
+  }
+  return faltas;
 }
 
 const ordem = (a, b) => b.dias - a.dias || dano(b.task) - dano(a.task) || a.task.nome.localeCompare(b.task.nome);
@@ -42,7 +50,11 @@ export function criticas(pendentes) {
   return pendentes.length ? [[...pendentes].sort((a, b) => dano(b.task) - dano(a.task))[0]] : [];
 }
 
-const tempo = (p) => (tipo(p.task) === "intervalo" ? `atrasada há ${plural(p.dias, "dia", "dias")}` : `${plural(p.dias, "dia", "dias")} sem fazer`);
+const tempo = (p) => {
+  if (tipo(p.task) === "intervalo") return `atrasada há ${plural(p.dias, "dia", "dias")}`;
+  if (tipo(p.task) === "semana") return `${plural(p.dias, "vez", "vezes")} sem fazer`;
+  return `${plural(p.dias, "dia", "dias")} sem fazer`;
+};
 const linhaCritica = (p) => `🔴 <b>${esc(p.task.nome)}</b>${p.dias >= 2 ? ` — ${tempo(p)}` : ""}`;
 
 function blocoPendentes(pendentes) {
@@ -77,7 +89,7 @@ export function mensagemHoje(st, pessoa, hoje) {
     partes.push(`🚨 <b>Não deixe passar:</b>\n${crit.map(linhaCritica).join("\n")}`);
     if (resto.length) partes.push(`<b>Faltam hoje:</b>\n${resto.map((p) => `• ${esc(p.task.nome)}`).join("\n")}`);
   }
-  const velhas = paradas(st, pessoa, hoje).filter((p) => !crit.some((c) => c.task === p.task));
+  const velhas = paradas(st, pessoa, hoje).filter((p) => !pendentes.some((c) => c.task === p.task));
   if (velhas.length) partes.push(`<b>Há dias sem fazer:</b>\n${velhas.map((p) => `⏳ ${esc(p.task.nome)}: ${tempo(p)}`).join("\n")}`);
   partes.push(rodape);
   return partes.join("\n\n");
