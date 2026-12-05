@@ -15,6 +15,7 @@ import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
 import { financasVisivel } from "./financas/tela.js";
 import { receberItens as financasItens } from "./financas/contas.js";
+import { vigiarHistorico } from "./futebol/historico.js";
 import { fecharFolha, folhaAberta } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
@@ -303,6 +304,7 @@ entrar().then(() => {
   let pararOrcamento = ouvirOrcamentoDoMes();
   ouvirGastosDoMes();
   ouvirFutebol();
+  vigiarHistorico(); // foto diária da tabela pros gráficos do Futebol
   // Mês novo com o painel aberto: troca a consulta.
   let mes = new Date().getMonth();
   setInterval(() => { if (new Date().getMonth() !== mes) { mes = new Date().getMonth(); ouvirGastosDoMes(); pararOrcamento(); pararOrcamento = ouvirOrcamentoDoMes(); } }, 60000);

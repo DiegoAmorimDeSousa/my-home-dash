@@ -65,7 +65,7 @@ o arquivo a cada 10 minutos e recarrega quando estiver no Início sem nada abert
 ## Regras do Firestore
 
 Toda coleção usada precisa de regra liberando o usuário logado (login anônimo),
-inclusive `tarefas`, `listas`, `itens` e `orcamento`.
+inclusive `tarefas`, `listas`, `itens`, `orcamento` e `futebolHistorico`.
 
 ## Testes
 
