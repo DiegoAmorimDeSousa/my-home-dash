@@ -16,6 +16,9 @@ painel/
   financas/           aba Finanças: logica.js (gasto do mês, grupos, comparação de 3 meses — testadas),
                       categorias.js, calculo.js (contas do mês), colar.js (lista colada), dados.js (Firestore),
                       tela.js (Visão), movimentacoes.js, inserir.js (folha de inserir gastos), contas.js
+  futebol/            aba Futebol: logica.js (tabela, destaques, histórico, chave — testadas), paises.js,
+                      divisoes.js, dados.js (Firestore), historico.js (foto diária), tela.js (Tabela),
+                      graficos.js, matamata.js, gerenciar.js
   casa/               aba Casa: logica.js (regras puras, testadas), dados.js (Firestore),
                       tela.js (listas, itens, edição), ligar-gastos.js (folha "Isso teve gasto?")
   folha.js            folhas e diálogos do painel (no lugar de alert/confirm/prompt)
@@ -25,16 +28,14 @@ painel/
   painel.css          visual do painel
 shared/
   firebase.js         conexão única com o Firebase (config + login anônimo)
-  frame.js            comunicação módulo ↔ painel (frameId, altura do iframe)
+  frame.js            comunicação módulo ↔ painel em iframe (só o Valorant usa)
   compacto.js         marca body.is-compact quando a URL tem ?compact=1 (cards antigos)
 modulos/
-  futebol/            tabela, mata-mata e campeões (Firestore: times, matamata, temporadas)
   valorant/           tabela VCT (planilha Google) — fora do painel por enquanto
 ```
 
-Início, Tarefas, Casa e Finanças são desenhados direto pelo painel. A aba
-Futebol abre a página completa do módulo num iframe, carregado só na primeira
-vez que a aba é aberta. Depois de alguns minutos sem toque, o painel volta pro Início.
+Todas as abas (Início, Tarefas, Casa, Finanças e Futebol) são desenhadas
+direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre. Depois de alguns minutos sem toque, o painel volta pro Início.
 
 ## Tarefas
 
@@ -56,6 +57,15 @@ vez que a aba é aberta. Depois de alguns minutos sem toque, o painel volta pro 
   do cartão da mãe.
 - "Gastamos mais ou menos?" compara os dois últimos meses fechados; o mês atual
   aparece como "até agora".
+
+## Futebol
+
+- Os resultados chegam pela planilha (Apps Script), que atualiza `times`.
+- Gráficos: ataque × defesa, vitórias/empates/derrotas e evolução da posição.
+- Histórico: o painel aberto guarda uma foto por dia da tabela em
+  `futebolHistorico/AAAA-MM-DD` (só quando há resultado novo; ~8 KB por dia).
+- "Gerenciar": adicionar/editar time, importar totais, gerar chaveamento e
+  encerrar temporada (estes dois chamam o Apps Script).
 
 ## Publicar
 
