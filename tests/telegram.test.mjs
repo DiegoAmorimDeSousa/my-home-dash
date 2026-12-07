@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodificarDoc } from "../telegram/firestore.js";
-import { diaEmBrasilia, qualMensagem, domingoEmBrasilia } from "../telegram/enviar.mjs";
+import { diaEmBrasilia, qualMensagem, domingoEmBrasilia, horarioPrevisto, aindaVale } from "../telegram/enviar.mjs";
 import { LINK, pendentesDe, criticas, mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "../telegram/mensagens.js";
 
 test("decodificar converte os tipos do Firestore REST", () => {
@@ -96,6 +96,28 @@ test("qualMensagem pelo cron, mesmo atrasado, e pela escolha manual", () => {
   assert.equal(qualMensagem("7 13 * * 0,1,4"), "futebol");
   assert.equal(qualMensagem("", "semana"), "semana");
   assert.throws(() => qualMensagem("", ""));
+});
+
+// ── atraso do GitHub ──
+test("horarioPrevisto: o último horário do agendamento antes de agora", () => {
+  // "hoje" de sáb 05/12 (22:07 BRT = 01:07 UTC de dom) rodando dom 08:42 UTC
+  assert.equal(horarioPrevisto("7 1 * * *", new Date("2026-12-06T08:42:00Z")).toISOString(), "2026-12-06T01:07:00.000Z");
+  // "ontem" (15:07 UTC) rodando 22:15 UTC do mesmo dia
+  assert.equal(horarioPrevisto("7 15 * * *", new Date("2026-12-05T22:15:00Z")).toISOString(), "2026-12-05T15:07:00.000Z");
+  // futebol dom/seg/qui: rodando terça 02:00 UTC → segunda 13:07
+  assert.equal(horarioPrevisto("7 13 * * 0,1,4", new Date("2026-12-08T02:00:00Z")).toISOString(), "2026-12-07T13:07:00.000Z");
+  // exatamente no horário
+  assert.equal(horarioPrevisto("7 15 * * *", new Date("2026-12-05T15:07:00Z")).toISOString(), "2026-12-05T15:07:00.000Z");
+});
+
+test("aindaVale: só manda se ainda for o mesmo dia (Brasília) do horário previsto", () => {
+  assert.equal(aindaVale("7 1 * * *", new Date("2026-12-06T01:40:00Z")), true);   // 22:40 do sábado
+  assert.equal(aindaVale("7 1 * * *", new Date("2026-12-06T02:59:00Z")), true);   // 23:59 do sábado
+  assert.equal(aindaVale("7 1 * * *", new Date("2026-12-06T03:01:00Z")), false);  // 00:01 de domingo
+  assert.equal(aindaVale("7 1 * * *", new Date("2026-12-06T08:42:00Z")), false);  // 05:42 de domingo
+  assert.equal(aindaVale("7 15 * * *", new Date("2026-12-05T22:15:00Z")), true);  // 19:15, mesmo dia
+  assert.equal(aindaVale("7 13 * * 0,1,4", new Date("2026-12-06T21:15:00Z")), true);
+  assert.equal(aindaVale(undefined, new Date()), true); // envio manual sempre vale
 });
 
 // ── correções da revisão ──

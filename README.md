@@ -86,7 +86,8 @@ Lembretes pelo bot do Telegram, enviados pelo GitHub Actions
   há dias; no domingo vem junto o resumo da semana.
 - **Dom, seg e qui às 10:00** — resumo das tabelas de futebol, só pro Diego.
 
-O GitHub pode atrasar uns minutos. Secrets (Settings → Secrets and variables →
+O GitHub pode atrasar horas. A mensagem sempre fala do dia do horário combinado
+e, se o atraso já passou da meia-noite (Brasília), ela é pulada. Secrets (Settings → Secrets and variables →
 Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`. Para descobrir
 um chat id: a pessoa manda "oi" pro bot e abre
 `https://api.telegram.org/bot<TOKEN>/getUpdates`.

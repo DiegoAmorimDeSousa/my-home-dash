@@ -18,6 +18,25 @@ const ESCOLHAS = ["ontem", "hoje", "semana", "futebol"];
 export const diaEmBrasilia = (data) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(data);
 export const domingoEmBrasilia = (data) => new Intl.DateTimeFormat("en-US", { timeZone: FUSO, weekday: "short" }).format(data) === "Sun";
 
+// O último instante (UTC) em que o agendamento deveria ter disparado, até `agora`.
+// Só entende o formato usado aqui: "minuto hora * * [dias da semana]".
+export function horarioPrevisto(cron, agora) {
+  const [min, hora, , , dows] = cron.split(" ");
+  const dias = dows === "*" ? null : dows.split(",").map(Number);
+  for (let i = 0; i <= 7; i++) {
+    const d = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate() - i, Number(hora), Number(min)));
+    if (d <= agora && (!dias || dias.includes(d.getUTCDay()))) return d;
+  }
+  throw new Error(`Agendamento "${cron}" não disparou na última semana?`);
+}
+
+// O GitHub chega a atrasar horas. Uma mensagem só serve se ainda for o mesmo dia
+// (em Brasília) do horário combinado: "falta hoje" às 5 da manhã não ajuda ninguém.
+export function aindaVale(cron, agora) {
+  if (!cron || !CRONS[cron]) return true;
+  return diaEmBrasilia(horarioPrevisto(cron, agora)) === diaEmBrasilia(agora);
+}
+
 export function qualMensagem(cron, escolha) {
   if (escolha && ESCOLHAS.includes(escolha)) return escolha;
   if (cron && CRONS[cron]) return CRONS[cron];
@@ -36,8 +55,15 @@ async function enviarTelegram(token, chatId, texto) {
 async function main() {
   const env = process.env;
   const agora = new Date();
-  const hoje = diaEmBrasilia(agora);
   const qual = qualMensagem(env.CRON, env.MENSAGEM);
+  const porAgenda = !env.MENSAGEM && CRONS[env.CRON];
+  if (porAgenda && !aindaVale(env.CRON, agora)) {
+    console.log(`Pulei "${qual}": o GitHub atrasou demais (previsto ${horarioPrevisto(env.CRON, agora).toISOString()}, agora ${agora.toISOString()}).`);
+    return;
+  }
+  // Dia de Brasília do horário combinado, não do horário em que o GitHub rodou.
+  const referencia = porAgenda ? horarioPrevisto(env.CRON, agora) : agora;
+  const hoje = diaEmBrasilia(referencia);
   const seco = env.DRY_RUN === "1";
   const soDiego = env.SO_DIEGO === "true";
   const chats = { Diego: env.TELEGRAM_DIEGO, Beatriz: env.TELEGRAM_BEATRIZ };
@@ -57,7 +83,7 @@ async function main() {
         const textos = [];
         if (qual === "ontem") textos.push(mensagemOntem(st, pessoa, hoje));
         if (qual === "hoje") textos.push(mensagemHoje(st, pessoa, hoje));
-        if (qual === "semana" || (qual === "hoje" && domingoEmBrasilia(agora))) textos.push(mensagemSemana(st, pessoa, hoje));
+        if (qual === "semana" || (qual === "hoje" && domingoEmBrasilia(referencia))) textos.push(mensagemSemana(st, pessoa, hoje));
         textos.forEach((texto) => envios.push({ para: soDiego ? "Diego" : pessoa, texto: soDiego && pessoa !== "Diego" ? `<i>(mensagem da ${pessoa})</i>\n${texto}` : texto }));
       }
     }
