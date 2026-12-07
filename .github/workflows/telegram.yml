@@ -1,10 +1,9 @@
 name: Telegram
 
+# Disparado no horário exato pelo cron-job.org (API workflow_dispatch, so_diego "false"):
+#   12:00 todo dia → ontem · 22:00 todo dia → hoje (+ semana no domingo) · 10:00 dom/seg/qui → futebol
+# Os agendamentos do próprio GitHub atrasavam 5–8 h, por isso saíram.
 on:
-  schedule:
-    - cron: "7 15 * * *"      # 12:07 BRT — tarefas de ontem
-    - cron: "7 1 * * *"       # 22:07 BRT — tarefas de hoje (+ resumo da semana no domingo)
-    - cron: "7 13 * * 0,1,4"  # 10:07 BRT dom/seg/qui — futebol (só Diego)
   workflow_dispatch:
     inputs:
       mensagem:

@@ -86,8 +86,13 @@ Lembretes pelo bot do Telegram, enviados pelo GitHub Actions
   há dias; no domingo vem junto o resumo da semana.
 - **Dom, seg e qui às 10:00** — resumo das tabelas de futebol, só pro Diego.
 
-O GitHub pode atrasar horas. A mensagem sempre fala do dia do horário combinado
-e, se o atraso já passou da meia-noite (Brasília), ela é pulada. Secrets (Settings → Secrets and variables →
+Quem dispara no horário é o cron-job.org (3 cronjobs, fuso America/Sao_Paulo),
+chamando a API `workflow_dispatch` do `telegram.yml` com
+`{"ref":"main","inputs":{"mensagem":"ontem|hoje|futebol","so_diego":"false"}}` e
+um token fine-grained do GitHub (só este repositório, Actions: Read and write).
+**O token vence em 07/03/2027**: quando vencer, gere outro e troque nos 3
+cronjobs. Os agendamentos do próprio GitHub foram tirados porque atrasavam horas.
+Secrets (Settings → Secrets and variables →
 Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`. Para descobrir
 um chat id: a pessoa manda "oi" pro bot e abre
 `https://api.telegram.org/bot<TOKEN>/getUpdates`.
