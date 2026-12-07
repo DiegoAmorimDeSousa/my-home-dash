@@ -821,3 +821,30 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .tt-grade { display: flex; flex-wrap: wrap; gap: 8px; }
 .tt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--bloco-alto); font-size: 14px; }
 .tt-chip .tt-escudo { width: 22px; height: 22px; }
+
+/* ── INTEGRAÇÕES ── */
+.engrenagem { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--suave); background: transparent; align-self: center; }
+.engrenagem:hover { background: var(--bloco); color: var(--texto); }
+.engrenagem svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.in-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 4px 4px 14px; }
+.in-topo h2 { margin: 0; font-family: var(--fonte-display); font-size: 30px; }
+.in-sub { margin: 4px 0 0; color: var(--suave); font-size: 15px; }
+.in-atualizar { padding: 10px 18px; border-radius: 999px; background: var(--bloco-alto); color: var(--texto); font-weight: 600; white-space: nowrap; }
+.in-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; padding-bottom: 14px; }
+.in-cartao h3 { margin: 0 0 4px; font-family: var(--fonte-display); font-size: 21px; }
+.in-papel { margin: 0 0 10px; color: var(--texto); }
+.in-onde { margin: 10px 0; color: var(--suave); font-size: 14px; }
+.in-ao-vivo { padding: 10px 12px; border-radius: var(--raio); background: var(--bloco-alto); }
+.in-status, .in-segredos, .in-consertar ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
+.in-status span, .in-segredos span { color: var(--suave); font-size: 13px; }
+.in-status a, .in-link { color: var(--dois); }
+.in-segredos { margin: 10px 0; }
+.in-vence { margin-left: 6px; font-size: 13px; color: var(--suave); }
+.in-vence.perto { color: var(--aviso); font-weight: 600; }
+.in-vence.vencido { color: var(--perigo); font-weight: 600; }
+.in-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 4px; font-size: 15px; }
+.in-link { text-decoration: none; }
+.in-consertar { margin-top: 8px; font-size: 14px; }
+.in-consertar summary { cursor: pointer; color: var(--suave); }
+.in-consertar ul { margin-top: 8px; padding-left: 4px; }
+.in-consertar li { color: var(--suave); }

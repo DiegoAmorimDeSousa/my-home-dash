@@ -10,6 +10,9 @@ import { pathToFileURL } from "node:url";
 import { entrar, lerDoc, lerColecao } from "./firestore.js";
 import { mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol, avisoVencimentos } from "./mensagens.js";
 import { VENCIMENTOS } from "../painel/config.js";
+import { horarioPrevisto } from "../painel/integracoes/agenda.js";
+
+export { horarioPrevisto };
 
 const FUSO = "America/Sao_Paulo";
 // Minuto 7: a hora cheia é quando o GitHub mais atrasa ou pula agendamentos.
@@ -18,18 +21,6 @@ const ESCOLHAS = ["ontem", "hoje", "semana", "futebol"];
 
 export const diaEmBrasilia = (data) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(data);
 export const domingoEmBrasilia = (data) => new Intl.DateTimeFormat("en-US", { timeZone: FUSO, weekday: "short" }).format(data) === "Sun";
-
-// O último instante (UTC) em que o agendamento deveria ter disparado, até `agora`.
-// Só entende o formato usado aqui: "minuto hora * * [dias da semana]".
-export function horarioPrevisto(cron, agora) {
-  const [min, hora, , , dows] = cron.split(" ");
-  const dias = dows === "*" ? null : dows.split(",").map(Number);
-  for (let i = 0; i <= 7; i++) {
-    const d = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate() - i, Number(hora), Number(min)));
-    if (d <= agora && (!dias || dias.includes(d.getUTCDay()))) return d;
-  }
-  throw new Error(`Agendamento "${cron}" não disparou na última semana?`);
-}
 
 // O GitHub chega a atrasar horas. Uma mensagem só serve se ainda for o mesmo dia
 // (em Brasília) do horário combinado: "falta hoje" às 5 da manhã não ajuda ninguém.

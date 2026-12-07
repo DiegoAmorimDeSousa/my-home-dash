@@ -18,6 +18,7 @@ import { financasVisivel } from "./financas/tela.js";
 import { receberItens as financasItens } from "./financas/contas.js";
 import { vigiarHistorico } from "./futebol/historico.js";
 import { futebolVisivel } from "./futebol/tela.js";
+import { integracoesVisivel } from "./integracoes/tela.js";
 import "./futebol/graficos.js";
 import "./futebol/matamata.js";
 import "./futebol/titulos.js";
@@ -96,9 +97,10 @@ window.irPara = function (vista) {
   tarefasVisivel(vista === "tarefas");
   financasVisivel(vista === "financas");
   futebolVisivel(vista === "futebol");
+  integracoesVisivel(vista === "integracoes");
 };
 
-// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol) —
+// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol, #integracoes) —
 // é o link das mensagens do Telegram. Só depois do login (as abas começam a ler
 // o banco ao abrir). Usado o #, ele sai da URL: tocar no link de novo volta a
 // funcionar e um recarregamento (ex.: versão nova) não reabre a aba.

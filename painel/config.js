@@ -10,12 +10,6 @@ export const VOLTAR_INICIO_MIN = 3;
 // Divisão do futebol mostrada no Início.
 export const FUTEBOL_RESUMO = { pais: "Brasil", divisao: "A", quantos: 4 };
 
-// Coisas que vencem: aparecem no topo do Início 30 dias antes (e no Telegram
-// do Diego 14 dias antes). Ao renovar, troque a data aqui.
-export const VENCIMENTOS = [
-  {
-    nome: "Token do GitHub (lembretes do Telegram)",
-    vence: "2027-03-07",
-    como: "Gerar outro token e trocar o Authorization nos 3 cronjobs do cron-job.org",
-  },
-];
+// Coisas que vencem (tokens etc.): vêm da lista de Integrações — troque a data lá.
+import { INTEGRACOES, vencimentosDe } from "./integracoes/lista.js";
+export const VENCIMENTOS = vencimentosDe(INTEGRACOES);

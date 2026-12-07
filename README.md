@@ -90,7 +90,7 @@ Quem dispara no horário é o cron-job.org (3 cronjobs, fuso America/Sao_Paulo),
 chamando a API `workflow_dispatch` do `telegram.yml` com
 `{"ref":"main","inputs":{"mensagem":"ontem|hoje|futebol","so_diego":"false"}}` e
 um token fine-grained do GitHub (só este repositório, Actions: Read and write).
-**O token vence em 07/03/2027** (avisa no topo do Início 30 dias antes e no Telegram do Diego 14 dias antes; a data fica em `VENCIMENTOS`, no `painel/config.js`): quando vencer, gere outro e troque nos 3
+**O token vence em 07/03/2027** (avisa no topo do Início 30 dias antes e no Telegram do Diego 14 dias antes; a data fica em `painel/integracoes/lista.js`): quando vencer, gere outro e troque nos 3
 cronjobs. Os agendamentos do próprio GitHub foram tirados porque atrasavam horas.
 Secrets (Settings → Secrets and variables →
 Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`. Para descobrir
@@ -106,6 +106,18 @@ o GitHub desliga agendamentos depois de 60 dias sem atividade.
 
 O painel abre direto numa aba pelo `#` da URL (`#tarefas`, `#casa`,
 `#financas`, `#futebol`) — é o link que vai nas mensagens.
+
+## Integrações
+
+A engrenagem no topo (ou `…/#integracoes`) abre o mapa de manutenção: cada serviço
+que o painel usa (cron-job.org, GitHub Actions, Telegram, GitHub Pages, Firebase,
+Apps Script, serviços sem cadastro), para que serve, onde está configurado,
+quais segredos usa e **onde** eles ficam (nunca o valor: o repositório é
+público), quando vencem e o que fazer se der problema. Com status ao vivo pela
+API pública do GitHub: se cada lembrete do cron-job.org disparou no último
+horário, o último envio, o último commit mensal e se o site está na versão nova.
+A lista fica em `painel/integracoes/lista.js`; serviço novo ou token renovado
+é ali.
 
 ## Publicar
 
