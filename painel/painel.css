@@ -56,6 +56,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .data { color: var(--suave); font-size: 20px; font-weight: 500; }
 .data::first-letter { text-transform: uppercase; }
 
+.vencimentos[hidden] { display: none; }
+.vencimentos { flex: 1; display: grid; gap: 4px; justify-items: center; align-self: center; }
+.vencimento { margin: 0; padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, var(--aviso) 18%, transparent); color: var(--aviso); font-weight: 600; font-size: 16px; }
+.vencimento.vencido { background: color-mix(in srgb, var(--perigo) 20%, transparent); color: var(--perigo); }
 .clima { display: flex; align-items: center; gap: 14px; color: var(--suave); font-size: 17px; }
 .clima-temp { font-family: var(--fonte-display); font-weight: 700; font-size: 40px; color: var(--texto); line-height: 1; }
 .clima-icone { font-size: 34px; line-height: 1; }

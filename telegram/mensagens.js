@@ -5,6 +5,7 @@ import {
   DOIS, somarDias, diasEntre, feita, ultimaConclusao, venceNoDia, atrasoDias, tarefasDoDia, resumoPessoa,
 } from "../painel/tarefas/logica.js";
 import { ordenarTabela, zona, destaques } from "../painel/futebol/logica.js";
+import { vencendo, textoVencimento } from "../painel/vencimentos.js";
 
 export const LINK = "https://diegoamorimdesousa.github.io/my-home-dash/#tarefas";
 const LIMITE = 4096;
@@ -118,6 +119,12 @@ export function mensagemSemana(st, pessoa, hoje) {
   const boss = st.boss?.current;
   if (boss && boss.vidaMaxima) linhas.push(`👾 Boss: ${boss.vidaAtual} / ${boss.vidaMaxima}`);
   return linhas.join("\n");
+}
+
+// Linha extra pro Diego quando algo (ex.: o token do cron-job.org) vence em até 14 dias.
+export function avisoVencimentos(lista, hoje) {
+  return vencendo(lista, hoje, 14)
+    .map((v) => `⚠️ <b>${esc(textoVencimento(v))}</b>${v.como ? `\n${esc(v.como)}` : ""}`).join("\n\n");
 }
 
 // ── Futebol ──

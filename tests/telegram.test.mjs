@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodificarDoc } from "../telegram/firestore.js";
 import { diaEmBrasilia, qualMensagem, domingoEmBrasilia, horarioPrevisto, aindaVale } from "../telegram/enviar.mjs";
-import { LINK, pendentesDe, criticas, mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "../telegram/mensagens.js";
+import { avisoVencimentos, LINK, pendentesDe, criticas, mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "../telegram/mensagens.js";
 
 test("decodificar converte os tipos do Firestore REST", () => {
   const doc = { name: "projects/p/databases/(default)/documents/times/goias", fields: {
@@ -145,4 +145,11 @@ test("tarefa pendente não se repete em 'Há dias sem fazer'", () => {
   };
   const m = mensagemHoje(muitas, "Diego", "2026-12-05");
   for (const id of ["a", "b", "c", "d", "e"]) assert.equal(m.split(`Diária ${id}`).length - 1, 1, `Diária ${id} repetida`);
+});
+
+test("avisoVencimentos: linha extra 14 dias antes, vazio fora disso", () => {
+  const lista = [{ nome: "Token <GitHub>", vence: "2027-03-07", como: "Trocar nos cronjobs" }];
+  assert.equal(avisoVencimentos(lista, "2027-02-20"), "");
+  assert.equal(avisoVencimentos(lista, "2027-02-21"), "⚠️ <b>Token &lt;GitHub&gt; vence em 14 dias</b>\nTrocar nos cronjobs");
+  assert.match(avisoVencimentos(lista, "2027-03-09"), /venceu há 2 dias/);
 });

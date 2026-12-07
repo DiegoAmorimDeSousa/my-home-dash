@@ -10,7 +10,8 @@ import { vigiarBoss } from "./tarefas/boss.js";
 import { vigiarVersao } from "./atualizar.js";
 import { corPara } from "./financas/categorias.js";
 import { resumoMes, ranking, chaveMes } from "./financas/logica.js";
-import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO } from "./config.js";
+import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO, VENCIMENTOS } from "./config.js";
+import { vencendo, textoVencimento } from "./vencimentos.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
 import { financasVisivel } from "./financas/tela.js";
@@ -36,6 +37,16 @@ function relogio() {
 }
 relogio();
 setInterval(relogio, 1000);
+
+// ── VENCIMENTOS (token etc.) ────────────────────────────────────────────────
+function renderVencimentos() {
+  const el = $("vencimentos");
+  const lista = vencendo(VENCIMENTOS, todayStr(), 30);
+  el.hidden = !lista.length;
+  el.innerHTML = lista.map((v) => `<p class="vencimento${v.dias < 0 ? " vencido" : ""}" title="${esc(v.como || "")}">⚠️ ${esc(textoVencimento(v))}</p>`).join("");
+}
+renderVencimentos();
+setInterval(renderVencimentos, 60 * 60 * 1000);
 
 // ── CLIMA (Open-Meteo) ──────────────────────────────────────────────────────
 const CLIMA = [

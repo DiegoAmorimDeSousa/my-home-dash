@@ -8,7 +8,8 @@
 //   TELEGRAM_TOKEN, TELEGRAM_DIEGO, TELEGRAM_BEATRIZ (Secrets)
 import { pathToFileURL } from "node:url";
 import { entrar, lerDoc, lerColecao } from "./firestore.js";
-import { mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol } from "./mensagens.js";
+import { mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol, avisoVencimentos } from "./mensagens.js";
+import { VENCIMENTOS } from "../painel/config.js";
 
 const FUSO = "America/Sao_Paulo";
 // Minuto 7: a hora cheia é quando o GitHub mais atrasa ou pula agendamentos.
@@ -90,6 +91,9 @@ async function main() {
   } finally {
     await sessao.apagar().catch((e) => console.error("Não apaguei o usuário anônimo:", e.message));
   }
+
+  const aviso = avisoVencimentos(VENCIMENTOS, hoje);
+  if (aviso) envios.push({ para: "Diego", texto: aviso });
 
   let falhas = 0;
   for (const { para, texto } of envios) {

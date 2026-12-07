@@ -90,7 +90,7 @@ Quem dispara no horário é o cron-job.org (3 cronjobs, fuso America/Sao_Paulo),
 chamando a API `workflow_dispatch` do `telegram.yml` com
 `{"ref":"main","inputs":{"mensagem":"ontem|hoje|futebol","so_diego":"false"}}` e
 um token fine-grained do GitHub (só este repositório, Actions: Read and write).
-**O token vence em 07/03/2027**: quando vencer, gere outro e troque nos 3
+**O token vence em 07/03/2027** (avisa no topo do Início 30 dias antes e no Telegram do Diego 14 dias antes; a data fica em `VENCIMENTOS`, no `painel/config.js`): quando vencer, gere outro e troque nos 3
 cronjobs. Os agendamentos do próprio GitHub foram tirados porque atrasavam horas.
 Secrets (Settings → Secrets and variables →
 Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`. Para descobrir

@@ -3,7 +3,7 @@
 // Início sem nada aberto. A cada publicação, atualize VERSAO aqui E versao.json
 // com o mesmo valor.
 // ?versaoSeg=N na URL encurta os intervalos (só pra teste).
-export const VERSAO = "2026-12-05T00:39";
+export const VERSAO = "2026-12-07T12:30";
 
 const seg = Number(new URLSearchParams(location.search).get("versaoSeg")) || 0;
 const CHECAR_MS = seg ? seg * 1000 : 10 * 60 * 1000;
