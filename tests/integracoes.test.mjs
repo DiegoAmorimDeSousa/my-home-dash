@@ -50,6 +50,7 @@ test("vencimentosDe: tira os segredos com data da lista de integrações", () =>
 test("INTEGRACOES: todo card tem id, nome, papel e links válidos; nenhum segredo com valor", () => {
   for (const i of INTEGRACOES) {
     assert.ok(i.id && i.nome && i.papel, i.id);
+    assert.match(i.icone || "", /^https:\/\//, `${i.id} sem ícone`);
     for (const l of i.links || []) assert.match(l.url, /^https:\/\//, i.id);
     for (const s of i.segredos || []) {
       assert.ok(s.nome && s.onde, i.id);

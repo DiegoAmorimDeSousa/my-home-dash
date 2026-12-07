@@ -7,10 +7,13 @@
 
 const REPO = "https://github.com/DiegoAmorimDeSousa/my-home-dash";
 const FIREBASE = "https://console.firebase.google.com/project/my-home-dash-b554d";
+// Logos: Simple Icons (CDN grátis, sem chave) ou o ícone do próprio site.
+const LOGO = (slug) => `https://cdn.simpleicons.org/${slug}`;
 
 export const INTEGRACOES = [
   {
     id: "lembretes",
+    icone: "https://console.cron-job.org/logo192.png",
     nome: "cron-job.org",
     papel: "Dispara os lembretes do Telegram no horário exato.",
     onde: "3 cronjobs (Tarefas ontem, Tarefas hoje, Futebol), fuso America/Sao_Paulo. Cada um faz um POST na API do GitHub que roda o envio.",
@@ -35,6 +38,7 @@ export const INTEGRACOES = [
   },
   {
     id: "actions",
+    icone: LOGO("githubactions"),
     nome: "GitHub Actions",
     papel: "Roda o envio do Telegram (telegram.yml) e um commit vazio todo dia 1º (manter-ativo.yml).",
     onde: "Pasta .github/workflows do repositório. Os segredos do Telegram ficam em Settings → Secrets and variables → Actions.",
@@ -54,6 +58,7 @@ export const INTEGRACOES = [
   },
   {
     id: "telegram",
+    icone: LOGO("telegram"),
     nome: "Telegram (bot)",
     papel: "Leva os lembretes das tarefas pros dois e o resumo do futebol pro Diego.",
     onde: "Bot criado no @BotFather. Cada um conversa com ele direto (sem grupo).",
@@ -67,6 +72,7 @@ export const INTEGRACOES = [
   },
   {
     id: "github",
+    icone: LOGO("github/white"),
     nome: "GitHub (site)",
     papel: "Guarda o código e publica o painel (GitHub Pages) a cada push na main.",
     onde: "Repositório público DiegoAmorimDeSousa/my-home-dash, Pages a partir da main.",
@@ -83,6 +89,7 @@ export const INTEGRACOES = [
   },
   {
     id: "firebase",
+    icone: LOGO("firebase"),
     nome: "Firebase (Firestore)",
     papel: "O banco de tudo: tarefas, casa, finanças, futebol.",
     onde: "Projeto my-home-dash-b554d, plano Spark (grátis). Login anônimo; as regras exigem estar logado.",
@@ -101,6 +108,7 @@ export const INTEGRACOES = [
   },
   {
     id: "apps-script",
+    icone: LOGO("googleappsscript"),
     nome: "Google Apps Script (futebol)",
     papel: "Ações de administração do futebol: gerar chaveamento e encerrar temporada.",
     onde: "Web app do Apps Script; o endereço fica em painel/futebol/dados.js (URL_APPS_SCRIPT).",
@@ -112,6 +120,7 @@ export const INTEGRACOES = [
   },
   {
     id: "livres",
+    icone: "https://www.google.com/s2/favicons?domain=open-meteo.com&sz=64",
     nome: "Serviços sem cadastro",
     papel: "Open-Meteo (clima), flagcdn (bandeiras), PokeAPI (boss das tarefas), Google Fonts.",
     onde: "Local do clima em painel/config.js (LOCAL_CLIMA). Nenhum precisa de conta ou chave.",

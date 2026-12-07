@@ -70,7 +70,7 @@ function segredoHtml(s) {
 function cartao(i) {
   const links = (i.links || []).map((l) => `<a class="in-link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.texto)} ↗</a>`).join("");
   return `<article class="bloco in-cartao">
-    <h3>${esc(i.nome)}</h3>
+    <div class="in-cabeca"><img class="in-icone" src="${esc(i.icone)}" alt="" loading="lazy" onerror="this.remove()"><h3>${esc(i.nome)}</h3></div>
     <p class="in-papel">${esc(i.papel)}</p>
     ${i.status ? `<div class="in-ao-vivo">${status[i.status] || ""}</div>` : ""}
     <p class="in-onde"><b>Onde:</b> ${esc(i.onde)}</p>
