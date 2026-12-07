@@ -20,7 +20,9 @@ painel/
                       divisoes.js, dados.js (Firestore), historico.js (foto diária), tela.js (Tabela),
                       graficos.js, matamata.js, gerenciar.js
   casa/               aba Casa: logica.js (regras puras, testadas), dados.js (Firestore),
-                      tela.js (listas, itens, edição), ligar-gastos.js (folha "Isso teve gasto?")
+                      tela.js (listas, itens, edição), ligar-gastos.js (folha "Isso teve gasto?"),
+                      maquete.js + planta.js (maquete isométrica no topo da aba; a planta
+                      — cômodos, paredes, móveis — é só dados em planta.js)
   folha.js            folhas e diálogos do painel (no lugar de alert/confirm/prompt)
   util.js             esc, brl, ícone de check
   atualizar.js        confere versao.json e recarrega quando sai versão nova

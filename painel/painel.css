@@ -850,3 +850,17 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .in-consertar summary { cursor: pointer; color: var(--suave); }
 .in-consertar ul { margin-top: 8px; padding-left: 4px; }
 .in-consertar li { color: var(--suave); }
+
+/* ── MAQUETE (aba Casa) ── */
+.casa-maquete { padding: 10px 14px; background: radial-gradient(120% 90% at 50% 40%, #232752 0%, var(--bloco) 75%); }
+.mq-svg { display: block; width: 100%; max-height: min(440px, 58vh); height: auto; margin: 0 auto; }
+.mq-comodo { cursor: pointer; }
+.mq-comodo:hover .mq-piso, .mq-comodo.sel .mq-piso { filter: brightness(1.08); }
+.mq-comodo:focus { outline: none; }
+.mq-comodo:focus-visible .mq-contorno, .mq-comodo.sel .mq-contorno { stroke: #fff; stroke-width: 3; }
+.mq-nome { font: 700 21px var(--fonte); fill: var(--texto); }
+.mq-num { font: 800 25px var(--fonte); fill: var(--fundo); }
+.mq-fora { margin: 4px 6px 2px; color: var(--suave); font-size: 14px; }
+.mq-titulo { margin: 0 0 2px; font-family: var(--fonte-display); font-size: 26px; }
+.mq-adicionar { margin-top: 12px; }
+.mq-dica { margin: 6px 2px 0; color: var(--suave); font-size: 13px; }

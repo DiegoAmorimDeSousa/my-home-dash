@@ -1,6 +1,7 @@
 // Aba Casa: chips de lista, itens agrupados por cômodo, subitens, folha de
 // edição e (Task 4) folha "Isso teve gasto?".
 import { agruparPorComodo, somaGastos, chaveComodo } from "./logica.js";
+import { PLANTA, estadoDosComodos, svgMaquete } from "./maquete.js";
 import {
   ouvirCasa, ouvirValoresGastos, criarLista, renomearLista, apagarLista,
   criarItem, atualizarItem, apagarItem, marcarFeito, desligarGasto,
@@ -20,8 +21,9 @@ const dataCurta = (ts) => (ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : 
 export const estado = { listas: [], itens: [], valores: new Map(), gastos: new Map(), carregado: false };
 let listaAtual = localStorage.getItem(CHAVE_LISTA);
 let itemAberto = null; // id do item com a folha de edição aberta
+let comodoAberto = null; // id do cômodo da maquete com a folha aberta
 let pararValores = null;
-sempreQueFechar(() => { itemAberto = null; });
+sempreQueFechar(() => { itemAberto = null; if (comodoAberto) { comodoAberto = null; renderAba(); } });
 
 const subitensDe = (id) => estado.itens.filter((i) => i.paiId === id)
   .sort((a, b) => (a.criadoEm?.toMillis?.() || 0) - (b.criadoEm?.toMillis?.() || 0));
@@ -108,6 +110,54 @@ function listaHtml(lista) {
   </div>`;
 }
 
+// ── MAQUETE ──
+function maqueteHtml() {
+  const { porComodo, fora } = estadoDosComodos(estado.itens);
+  return `<div class="bloco casa-maquete" onclick="casa.tocarMaquete(event)" onkeydown="casa.teclaMaquete(event)">
+    ${svgMaquete(porComodo, { sel: comodoAberto })}
+    ${fora.length ? `<p class="mq-fora">Fora da maquete: ${fora.map((f) => `${esc(f.comodo)} (${f.abertos})`).join(" · ")}</p>` : ""}
+  </div>`;
+}
+
+function comodoHtml(id) {
+  const c = PLANTA.comodos.find((x) => x.id === id);
+  const itens = estadoDosComodos(estado.itens).itens[id] || [];
+  const nomeLista = (lid) => estado.listas.find((l) => l.id === lid)?.nome || "";
+  const lista = estado.listas.find((l) => l.id === listaAtual);
+  return `<h2 class="mq-titulo">${esc(c.rotulo)}</h2>
+    <p class="casa-vazio">${itens.length ? `${itens.length} aberto${itens.length === 1 ? "" : "s"}` : "Nada aberto neste cômodo."}</p>
+    ${itens.map((item) => `<div class="casa-item"><div class="casa-item-linha">
+      <button class="caixa" onclick="casa.alternar('${item.id}')" aria-pressed="false" aria-label="Marcar ${esc(item.titulo)}">${CHECK}</button>
+      <button class="casa-item-texto" onclick="casa.editar('${item.id}')">
+        <span class="casa-item-titulo">${esc(item.titulo)}</span>
+        <span class="casa-item-desc">${esc(nomeLista(item.listaId))}</span>
+      </button>
+      ${urgenciaHtml(item.urgencia)}
+    </div></div>`).join("")}
+    ${lista ? `<form class="casa-adicionar pequeno mq-adicionar" onsubmit="event.preventDefault(); casa.adicionarNoComodo(this, '${id}')">
+      <input name="titulo" type="text" placeholder="Adicionar neste cômodo…" maxlength="120" autocomplete="off" aria-label="Novo item neste cômodo">
+      <button type="submit">Adicionar</button>
+    </form><p class="mq-dica">Vai para a lista "${esc(lista.nome)}" (a escolhida nos botões da aba).</p>`
+    : '<p class="casa-vazio">Crie uma lista para adicionar itens.</p>'}`;
+}
+
+function abrirComodo(id) {
+  comodoAberto = id;
+  abrirFolha(`<div id="casa-comodo">${comodoHtml(id)}</div>`);
+  renderAba();
+}
+
+function atualizarComodoAberto() {
+  const el = $("casa-comodo");
+  if (!comodoAberto || !el) return;
+  const input = el.querySelector("input");
+  const texto = input?.value || "";
+  const focado = document.activeElement === input;
+  el.innerHTML = comodoHtml(comodoAberto);
+  const novo = el.querySelector("input");
+  if (novo) { novo.value = texto; if (focado) novo.focus(); }
+}
+
 function renderAba() {
   const vista = $("vista-casa");
   if (!vista) return;
@@ -120,6 +170,7 @@ function renderAba() {
   const focado = document.activeElement === digitando;
   const feitosAberto = vista.querySelector(".casa-feitos")?.open;
   vista.innerHTML = `<div class="casa">
+    ${maqueteHtml()}
     ${chipsHtml()}
     ${lista ? listaHtml(lista) : `<div class="bloco casa-lista"><p class="casa-vazio">Crie a primeira lista, como "Reformas" ou "Compras".</p>
       <button class="casa-botao" onclick="casa.novaLista()">+ Nova lista</button></div>`}
@@ -206,6 +257,18 @@ const falhou = (e) => {
 
 window.casa = {
   fecharFolha,
+  tocarMaquete(ev) { const g = ev.target.closest?.(".mq-comodo"); if (g) abrirComodo(g.dataset.id); },
+  teclaMaquete(ev) {
+    const g = ev.target.closest?.(".mq-comodo");
+    if (g && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); abrirComodo(g.dataset.id); }
+  },
+  adicionarNoComodo(form, id) {
+    const titulo = form.titulo.value.trim();
+    const c = PLANTA.comodos.find((x) => x.id === id);
+    if (!titulo || !listaAtual || !c) return;
+    form.titulo.value = "";
+    criarItem(listaAtual, titulo, null, c.nomes[0]).catch(falhou);
+  },
   escolher(id) { listaAtual = id; localStorage.setItem(CHAVE_LISTA, id); renderAba(); },
   async novaLista() {
     const nome = await pedirTexto({ titulo: "Nova lista", rotulo: "Nome", dica: "Reformas, Compras, Presentes de Natal…", botao: "Criar lista" });
@@ -295,6 +358,7 @@ export function iniciarCasa({ aoMudar } = {}) {
     Object.assign(estado, { listas, itens, carregado: true });
     renderAba();
     atualizarFolhaAberta();
+    atualizarComodoAberto();
     ouvintes.forEach((fn) => fn(estado));
   }, (e) => {
     console.error("Casa:", e);
