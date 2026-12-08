@@ -73,8 +73,12 @@ direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre.
 - Títulos (quadro de honra, contado desde 04/12/2026): ao gravar a foto do dia,
   o painel guarda em `futebolHistorico/carreira` as divisões em que cada time já
   jogou e, quando a temporada vira (soma de jogos cai pra menos da metade), a
-  tabela final de cada divisão. Daí saem mais títulos/vices (ligas +
-  mata-matas), acessos, rebaixamentos, nunca caiu e nunca jogou a A.
+  tabela final de cada divisão. Os títulos de liga vêm da coleção
+  `temporadas`, gravada pelo "Encerrar temporada" (campeão de cada divisão e
+  campeão geral); a tabela da carreira dá os vices (só quando o 1º dela bate
+  com o campeão oficial), acessos, rebaixamentos, nunca caiu e nunca jogou a A.
+  O Apps Script zera os times sem mudar `atualizadoEm`, então, quando aparece
+  uma temporada nova ainda não registrada, o painel força a foto na hora.
 - "Gerenciar": adicionar/editar time, importar totais, gerar chaveamento e
   encerrar temporada (estes dois chamam o Apps Script).
 

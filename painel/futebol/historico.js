@@ -7,17 +7,19 @@ import { fotoDoDia, diaLocal, registrarNaCarreira } from "./logica.js";
 
 const CHAVE = "futebolFotoEm";
 
-export async function fotografarSePreciso() {
+// forcar: tira a foto mesmo sem mudança no atualizadoEm — o "Encerrar
+// temporada" (Apps Script) zera os times sem mexer nesse campo.
+export async function fotografarSePreciso({ forcar = false } = {}) {
   const ultimo = await getDocs(query(collection(db, "times"), orderBy("atualizadoEm", "desc"), limit(1)));
   if (ultimo.empty) return "sem-dados";
   const T = ultimo.docs[0].data().atualizadoEm;
   if (!T?.toMillis) return "sem-dados";
   const ms = T.toMillis();
-  if (Number(localStorage.getItem(CHAVE)) >= ms) return "igual";
-  const dia = diaLocal(T.toDate());
+  if (!forcar && Number(localStorage.getItem(CHAVE)) >= ms) return "igual";
+  const dia = diaLocal(forcar ? new Date() : T.toDate());
   const ref = doc(db, "futebolHistorico", dia);
   const atual = await getDoc(ref);
-  if (atual.exists() && (atual.data().atualizadoEm?.toMillis?.() || 0) >= ms) {
+  if (!forcar && atual.exists() && (atual.data().atualizadoEm?.toMillis?.() || 0) >= ms) {
     localStorage.setItem(CHAVE, String(ms));
     return "igual";
   }

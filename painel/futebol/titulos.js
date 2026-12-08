@@ -25,20 +25,40 @@ function grade(titulo, lista, vazio, nota = "") {
   return `<section class="bloco"><div class="titulo-bloco"><h2>${titulo}</h2><span>${lista.length ? `${lista.length} times` : ""}</span></div>${nota}${corpo}</section>`;
 }
 
+// Campeões de cada temporada encerrada (gravados pelo "Encerrar temporada").
+const ORDEM_DIV = ["Brasil-A", "Brasil-B", "Brasil-C", "Mundo-A", "Mundo-B", "Mundo-C"];
+function temporadasHtml(oficiais) {
+  if (!oficiais.length) return "";
+  const porNome = Object.fromEntries((estado.times || []).map((t) => [t.nome, t]));
+  const cartao = (s) => {
+    const divs = Object.entries(s.campeoesPorDivisao || {})
+      .sort(([a], [b]) => (ORDEM_DIV.indexOf(a) + 99) % 99 - (ORDEM_DIV.indexOf(b) + 99) % 99 || a.localeCompare(b));
+    return `<div class="tt-temporada">
+      <div class="tt-temp-topo"><b class="tt-ano">${esc(s.ano)}</b>${s.campeaoGeral ? `<span class="tt-geral">🏆 Campeão geral ${escudoHtml(porNome[s.campeaoGeral], "tt-escudo")}<b>${esc(s.campeaoGeral)}</b></span>` : ""}</div>
+      <div class="tt-temp-divs">${divs.map(([d, nome]) => `<span class="tt-chip"><small>${esc(d.replace("-", " "))}</small>${escudoHtml(porNome[nome], "tt-escudo")}${esc(nome)}</span>`).join("")}</div>
+    </div>`;
+  };
+  return `<section class="bloco"><div class="titulo-bloco"><h2>🏆 Campeões por temporada</h2><span>${oficiais.length}</span></div>${oficiais.map(cartao).join("")}</section>`;
+}
+
 ganchos.titulos = () => {
   const times = estado.times || [];
-  const q = quadroDeHonra(estado.carreira, listaDeCampeoes().lista, times);
-  const semTemporada = "Aparece depois da 1ª temporada encerrada.";
+  const oficiais = estado.temporadas || [];
+  const q = quadroDeHonra(estado.carreira, listaDeCampeoes().lista, times, oficiais);
+  const semTemporada = q.pendente ? "Registrando a temporada encerrada… aparece em instantes."
+    : "Aparece depois da 1ª temporada encerrada.";
+  const comSobeDesce = q.temporadas && !q.pendente;
   const desde = estado.carreira?.desde || "2026-12-04";
   const porPais = (lista) => ["Brasil", "Mundo"].map((p) => [p, lista.filter((x) => x.time?.pais === p)]).filter(([, l]) => l.length);
-  return `<p class="mm-info">Contando desde ${esc(dataBr(desde))} · ${q.temporadas} temporada${q.temporadas === 1 ? "" : "s"} encerrada${q.temporadas === 1 ? "" : "s"} · ligas (1º lugar de cada divisão) + mata-matas</p>
+  return `<p class="mm-info">Contando desde ${esc(dataBr(desde))} · ${q.temporadas} temporada${q.temporadas === 1 ? "" : "s"} encerrada${q.temporadas === 1 ? "" : "s"} · ligas (campeão de cada divisão e geral) + mata-matas</p>
     <div class="tt-colunas">
       ${barras("🏆 Mais títulos", q.titulos, "Nenhum título ainda.", "var(--diego)")}
       ${barras("🥈 Mais vices", q.vices, "Nenhum vice ainda.", "var(--bia)")}
-      ${barras("⬆ Mais acessos", q.subidas, q.temporadas ? "Ninguém subiu ainda." : semTemporada, "var(--dois)")}
-      ${barras("⬇ Mais rebaixamentos", q.quedas, q.temporadas ? "Ninguém caiu ainda." : semTemporada, "var(--perigo)")}
+      ${barras("⬆ Mais acessos", q.subidas, comSobeDesce ? "Ninguém subiu ainda." : semTemporada, "var(--dois)")}
+      ${barras("⬇ Mais rebaixamentos", q.quedas, comSobeDesce ? "Ninguém caiu ainda." : semTemporada, "var(--perigo)")}
     </div>
-    ${q.temporadas
+    ${temporadasHtml(oficiais)}
+    ${comSobeDesce
       ? porPais(q.nuncaCaiu).map(([p, l]) => grade(`🛡 Nunca caiu — ${p}`, l, "")).join("")
       : grade("🛡 Nunca caiu", [], semTemporada)}
     ${porPais(q.nuncaA).map(([p, l]) => grade(`🚫 Nunca jogou a ${p} A`, l, "")).join("") || grade("🚫 Nunca jogou a Série A", [], "Todo mundo já jogou a A.")}`;

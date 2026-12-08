@@ -57,16 +57,9 @@ function campeoesHtml() {
       <div><span class="mm-titulo-torneio">🏆 Mata-mata ${esc(TORNEIOS[c.torneio] || c.torneio)}${c.em ? ` · ${esc(dataBr(c.em))}` : ""}</span>
         <b>${esc(c.campeao)}</b>${c.vice ? `<small>vice: ${esc(c.vice)}</small>` : ""}</div>
     </div>`);
-  const temporadas = (estado.temporadas || []).map((s) => `<div class="mm-temporada">
-      <b class="mm-ano">${esc(s.ano)}</b>
-      <span>🏆 Campeão geral: <b>${esc(s.campeaoGeral || "—")}</b></span>
-      <span class="mm-divs">${Object.entries(s.campeoesPorDivisao || {}).map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(" · ")}</span>
-    </div>`);
-  const corpo = cards.length || temporadas.length
-    ? `${cards.length ? `<div class="mm-titulos">${cards.join("")}</div>` : ""}${temporadas.length ? `<div class="mm-temporadas">${temporadas.join("")}</div>` : ""}`
-    : '<p class="fb-vazio">Nenhum campeão ainda.</p>';
+  const corpo = cards.length ? `<div class="mm-titulos">${cards.join("")}</div>` : '<p class="fb-vazio">Nenhum campeão ainda.</p>';
   const aviso = estado.erroCampeoes && cards.length ? '<p class="mm-info">Os títulos antigos só ficam guardados depois de liberar "futebolHistorico" nas regras do Firestore.</p>' : "";
-  return `<section class="bloco mm-campeoes"><div class="titulo-bloco"><h2>Campeões</h2><span>${cards.length + temporadas.length}</span></div>${corpo}${aviso}</section>`;
+  return `<section class="bloco mm-campeoes"><div class="titulo-bloco"><h2>Campeões</h2><span>${cards.length}</span></div>${corpo}${aviso}</section>`;
 }
 
 ganchos.matamata = () => `

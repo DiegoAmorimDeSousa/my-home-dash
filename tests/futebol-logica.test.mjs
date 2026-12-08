@@ -178,3 +178,43 @@ test("quadroDeHonra soma títulos, vices, subidas e quedas", () => {
   assert.deepEqual(q.nuncaCaiu.map((x) => x.nome).sort(), ["Bahia", "Goiás", "Sport"]);
   assert.deepEqual(q.nuncaA.map((x) => x.nome), ["Vasco"]);
 });
+
+test("registrarNaCarreira: carreira nova já na virada guarda também as divisões da temporada que acabou", () => {
+  const c = registrarNaCarreira(null, fim, comeco, "2026-12-04");
+  assert.deepEqual(c.divisoes["ceará"], ["Brasil A", "Brasil B"]);
+  assert.deepEqual(c.divisoes.sport, ["Brasil B", "Brasil A"]);
+  assert.equal(c.temporadas.length, 1);
+});
+
+const atuaisDe = (foto) => Object.entries(foto).map(([slug, v]) => ({ slug, nome: slug[0].toUpperCase() + slug.slice(1), pais: v[0], divisao: v[1] }));
+const oficial = { ano: "2026", campeaoGeral: "Goiás", campeoesPorDivisao: { "Brasil-A": "Goiás", "Brasil-B": "Sport" } };
+
+test("quadroDeHonra conta os campeões oficiais do encerramento (por divisão + geral) sem contar a liga duas vezes", () => {
+  const c = registrarNaCarreira(registrarNaCarreira(null, null, fim, null), fim, comeco, "2026-12-20");
+  const q = quadroDeHonra(c, [], atuaisDe(comeco), [oficial]);
+  assert.equal(q.temporadas, 1);
+  const goias = q.titulos.find((x) => x.nome === "Goiás");
+  assert.equal(goias.total, 2);
+  assert.deepEqual(goias.onde, ["Brasil A", "Campeão geral"]);
+  assert.equal(q.titulos.find((x) => x.nome === "Sport").total, 1);
+  // vice vem da tabela salva quando o 1º dela bate com o campeão oficial
+  assert.equal(q.vices.find((x) => x.nome === "Bahia").total, 1);
+  assert.equal(q.pendente, false);
+});
+
+test("quadroDeHonra: temporada oficial sem a virada registrada ainda → títulos aparecem e acessos ficam pendentes", () => {
+  const c = registrarNaCarreira(null, null, fim, null);
+  const q = quadroDeHonra(c, [], atuaisDe(fim), [oficial]);
+  assert.equal(q.temporadas, 1);
+  assert.equal(q.titulos.find((x) => x.nome === "Goiás").total, 2);
+  assert.equal(q.pendente, true);
+  assert.deepEqual(q.vices, []);
+});
+
+test("quadroDeHonra: vice da tabela salva é ignorado se o 1º dela não bate com o campeão oficial", () => {
+  const c = registrarNaCarreira(registrarNaCarreira(null, null, fim, null), fim, comeco, "2026-12-20");
+  const outro = { ...oficial, campeoesPorDivisao: { "Brasil-A": "Bahia", "Brasil-B": "Sport" } };
+  const q = quadroDeHonra(c, [], atuaisDe(comeco), [outro]);
+  assert.equal(q.vices.find((x) => x.nome === "Bahia"), undefined);
+  assert.equal(q.vices.find((x) => x.nome === "Vasco").total, 1); // B: 1º Sport bate → vice Vasco
+});

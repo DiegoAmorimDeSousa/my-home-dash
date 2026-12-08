@@ -5,6 +5,7 @@ import { ouvirTimes, ouvirMatamata, ouvirTemporadas, ouvirCampeoes, salvarCampeo
 import { ordenarTabela, zona, destaques, campeoesDaChave, juntarCampeoes, diaLocal } from "./logica.js";
 import { divisoesDe, contagem, LIMITE_DIVISAO } from "./divisoes.js";
 import { codigoDoTime, codigoParaEmoji } from "./paises.js";
+import { fotografarSePreciso } from "./historico.js";
 import { esc } from "../util.js";
 import { abrirFolha, avisar } from "../folha.js";
 
@@ -28,10 +29,22 @@ export function iniciarFutebolAba() {
   const falhou = (e) => { console.error("Futebol:", e); estado.erro = true; render(); };
   ouvirTimes((l, parcial) => { estado.times = l; estado.parcial = parcial; estado.erro = false; render(); }, falhou);
   ouvirMatamata((l) => { estado.confrontos = l; guardarCampeoes(); render(); }, falhou);
-  ouvirTemporadas((l) => { estado.temporadas = l; render(); }, console.error);
-  ouvirCarreira((c) => { estado.carreira = c; render(); }, (e) => console.error("Carreira do futebol:", e));
+  ouvirTemporadas((l) => { estado.temporadas = l; registrarViradaSePreciso(); render(); }, console.error);
+  ouvirCarreira((c) => { estado.carreira = c; carreiraLida = true; registrarViradaSePreciso(); render(); }, (e) => console.error("Carreira do futebol:", e));
   ouvirCampeoes((l) => { estado.campeoes = l; estado.erroCampeoes = false; guardarCampeoes(); render(); },
     (e) => { console.error("Campeões do futebol:", e); estado.erroCampeoes = true; render(); });
+}
+
+// Temporada encerrada no Apps Script que a carreira ainda não registrou: tira a
+// foto agora (1 vez por temporada neste aparelho) pra gravar a virada.
+let carreiraLida = false;
+const CHAVE_VIRADA = "futebolViradaForcada";
+function registrarViradaSePreciso() {
+  if (!carreiraLida || !estado.temporadas) return;
+  const oficiais = estado.temporadas.length, salvas = estado.carreira?.temporadas?.length || 0;
+  if (oficiais <= salvas || Number(localStorage.getItem(CHAVE_VIRADA)) >= oficiais) return;
+  localStorage.setItem(CHAVE_VIRADA, String(oficiais));
+  fotografarSePreciso({ forcar: true }).catch((e) => console.error("Virada do futebol:", e));
 }
 
 // Títulos da chave atual + os salvos (novos primeiro). Sem permissão de salvar,

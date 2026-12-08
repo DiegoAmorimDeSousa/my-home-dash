@@ -821,6 +821,12 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .tt-grade { display: flex; flex-wrap: wrap; gap: 8px; }
 .tt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--bloco-alto); font-size: 14px; }
 .tt-chip .tt-escudo { width: 22px; height: 22px; }
+.tt-chip small { color: var(--suave); font-size: 12px; margin-right: 2px; }
+.tt-temporada + .tt-temporada { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bloco-alto); }
+.tt-temp-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 10px; }
+.tt-ano { font-family: var(--fonte-display); font-size: 26px; }
+.tt-geral { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.tt-temp-divs { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── INTEGRAÇÕES ── */
 .engrenagem { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--suave); background: transparent; align-self: center; }
