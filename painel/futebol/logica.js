@@ -121,8 +121,10 @@ export function gruposDaCopa(confrontos, copa) {
 }
 
 // Campeão de cada torneio cuja Final já tem vencedor. A "chave" identifica o
-// título: torneio, final e um resumo dos jogos da 1ª fase (cada chaveamento
-// novo é sorteado, então a mesma final em outro ano vira outro título).
+// título só pela própria final (finalistas e placares): ao gerar outro
+// chaveamento o Apps Script apaga os jogos um por um e a final é dos últimos a
+// sair — se a chave dependesse das outras fases, cada exclusão viraria um
+// "título novo".
 export function campeoesDaChave(confrontos) {
   const torneios = [...new Set(confrontos.map((c) => c.torneio || "brasil"))];
   return torneios.flatMap((torneio) => {
@@ -130,17 +132,19 @@ export function campeoesDaChave(confrontos) {
     const final = fases.find((f) => f.fase === "Final")?.confrontos[0];
     if (!final?.vencedor) return [];
     const vice = final.vencedor === final.time1 ? final.time2 : final.time1;
-    const primeira = fases[0].confrontos.map((c) => `${c.time1}-${c.time2}`).join(",");
-    let h = 5381;
-    for (const ch of primeira) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
-    return [{ torneio, campeao: final.vencedor, vice: vice || "", chave: `${torneio}|${final.vencedor}|${vice || ""}|${h.toString(36)}` }];
+    const placar = ["ida1", "volta1", "ida2", "volta2"].map((k) => final[k] ?? "").join("-");
+    return [{ torneio, campeao: final.vencedor, vice: vice || "", chave: `${torneio}|${final.vencedor}|${vice || ""}|f:${placar}` }];
   });
 }
 
 // Junta os títulos salvos com os da chave atual: { lista (novos primeiro), novos }.
+// Chaves antigas (antes de 08/12/2026) terminavam num resumo da 1ª fase: valem
+// pelo torneio, campeão e vice.
+const semPlacar = (k) => String(k || "").split("|").slice(0, 3).join("|");
 export function juntarCampeoes(salvos, atuais, hoje) {
   const conhecidas = new Set(salvos.map((c) => c.chave));
-  const novos = atuais.filter((c) => !conhecidas.has(c.chave)).map((c) => ({ ...c, em: hoje }));
+  const antigas = new Set(salvos.filter((c) => !String(c.chave).includes("|f:")).map((c) => semPlacar(c.chave)));
+  const novos = atuais.filter((c) => !conhecidas.has(c.chave) && !antigas.has(semPlacar(c.chave))).map((c) => ({ ...c, em: hoje }));
   return { lista: [...novos, ...salvos], novos };
 }
 

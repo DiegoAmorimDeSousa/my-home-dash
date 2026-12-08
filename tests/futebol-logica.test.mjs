@@ -107,9 +107,27 @@ test("campeoesDaChave pega o vencedor da Final de cada torneio", () => {
   assert.equal(r.length, 1);
   assert.deepEqual([r[0].torneio, r[0].campeao, r[0].vice], ["brasil", "Goiás", "Palmeiras"]);
   assert.ok(r[0].chave.startsWith("brasil|Goiás|Palmeiras|"));
-  // outra chave (outros jogos na 1ª fase) com a mesma final é outro título
-  const r2 = campeoesDaChave([{ ...confs[0], time2: "Ceará" }, confs[1]]);
+  // outra final com os mesmos finalistas (outro placar) é outro título
+  const r2 = campeoesDaChave([confs[0], { ...confs[1], ida1: 3, volta1: 1, ida2: 0, volta2: 0 }]);
   assert.notEqual(r2[0].chave, r[0].chave);
+});
+
+test("campeoesDaChave: o título não muda enquanto a chave antiga é apagada aos poucos", () => {
+  const final = { fase: "Final", slot: 0, time1: "Goiás", time2: "Palmeiras", vencedor: "Goiás", ida1: 2, volta1: 1, ida2: 0, volta2: 1 };
+  const cheia = [
+    { fase: "Oitavas", slot: 0, time1: "Goiás", time2: "Bahia" }, { fase: "Oitavas", slot: 1, time1: "Palmeiras", time2: "Ceará" },
+    { fase: "Quartas", slot: 0, time1: "Goiás", time2: "Sport" }, { fase: "Quartas", slot: 1, time1: "Palmeiras", time2: "Vasco" },
+    { fase: "Semifinal", slot: 0, time1: "Goiás", time2: "Palmeiras" }, final,
+  ];
+  const chaves = new Set();
+  for (let i = 0; i < cheia.length; i++) chaves.add(campeoesDaChave(cheia.slice(i))[0].chave);
+  assert.equal(chaves.size, 1);
+});
+
+test("juntarCampeoes reconhece título salvo no formato antigo de chave", () => {
+  const salvos = [{ torneio: "brasil", campeao: "Goiás", vice: "Palmeiras", chave: "brasil|Goiás|Palmeiras|1x9k2a", em: "2026-12-04" }];
+  const atuais = campeoesDaChave([{ fase: "Final", slot: 0, time1: "Goiás", time2: "Palmeiras", vencedor: "Goiás", ida1: 2, volta1: 1, ida2: 0, volta2: 1 }]);
+  assert.equal(juntarCampeoes(salvos, atuais, "2026-12-08").novos.length, 0);
 });
 
 test("juntarCampeoes não duplica e põe os novos primeiro", () => {
