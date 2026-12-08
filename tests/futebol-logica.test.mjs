@@ -218,3 +218,13 @@ test("quadroDeHonra: vice da tabela salva é ignorado se o 1º dela não bate co
   assert.equal(q.vices.find((x) => x.nome === "Bahia"), undefined);
   assert.equal(q.vices.find((x) => x.nome === "Vasco").total, 1); // B: 1º Sport bate → vice Vasco
 });
+
+test("quadroDeHonra: temporadas antigas (só campeões) contam títulos, inclusive mata-mata, sem deixar nada pendente", () => {
+  const c = registrarNaCarreira(null, null, fim, null);
+  const antiga = { ano: "2019", antiga: true, campeoesPorDivisao: { "Brasil-A": "Goiás", "Mundo-A": "Vasco" }, mataMata: { brasil: "Bahia" } };
+  const q = quadroDeHonra(c, [], atuaisDe(fim), [antiga]);
+  assert.equal(q.temporadas, 1);
+  assert.equal(q.pendente, false);
+  assert.deepEqual(q.titulos.find((x) => x.nome === "Goiás").onde, ["Brasil A"]);
+  assert.deepEqual(q.titulos.find((x) => x.nome === "Bahia").onde, ["Mata-mata Brasil"]);
+});

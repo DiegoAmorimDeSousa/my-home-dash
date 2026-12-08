@@ -3,6 +3,7 @@
 import { ganchos, escudoHtml, listaDeCampeoes } from "./tela.js";
 import { estado } from "./estado.js";
 import { quadroDeHonra } from "./logica.js";
+import { TEMPORADAS_ANTIGAS } from "./titulosAntigos.js";
 import { esc } from "../util.js";
 
 const dataBr = (dia) => (dia ? dia.split("-").reverse().join("/") : "");
@@ -35,7 +36,7 @@ function temporadasHtml(oficiais) {
       .sort(([a], [b]) => (ORDEM_DIV.indexOf(a) + 99) % 99 - (ORDEM_DIV.indexOf(b) + 99) % 99 || a.localeCompare(b));
     return `<div class="tt-temporada">
       <div class="tt-temp-topo"><b class="tt-ano">${esc(s.ano)}</b>${s.campeaoGeral ? `<span class="tt-geral">🏆 Campeão geral ${escudoHtml(porNome[s.campeaoGeral], "tt-escudo")}<b>${esc(s.campeaoGeral)}</b></span>` : ""}</div>
-      <div class="tt-temp-divs">${divs.map(([d, nome]) => `<span class="tt-chip"><small>${esc(d.replace("-", " "))}</small>${escudoHtml(porNome[nome], "tt-escudo")}${esc(nome)}</span>`).join("")}</div>
+      <div class="tt-temp-divs">${Object.entries(s.mataMata || {}).map(([k, nome]) => `<span class="tt-chip"><small>Mata-mata ${esc(k[0].toUpperCase() + k.slice(1))}</small>${escudoHtml(porNome[nome], "tt-escudo")}${esc(nome)}</span>`).join("")}${divs.map(([d, nome]) => `<span class="tt-chip"><small>${esc(d.replace("-", " "))}</small>${escudoHtml(porNome[nome], "tt-escudo")}${esc(nome)}</span>`).join("")}</div>
     </div>`;
   };
   return `<section class="bloco"><div class="titulo-bloco"><h2>🏆 Campeões por temporada</h2><span>${oficiais.length}</span></div>${oficiais.map(cartao).join("")}</section>`;
@@ -43,14 +44,15 @@ function temporadasHtml(oficiais) {
 
 ganchos.titulos = () => {
   const times = estado.times || [];
-  const oficiais = estado.temporadas || [];
+  const anosNovos = new Set((estado.temporadas || []).map((s) => String(s.ano)));
+  const oficiais = [...(estado.temporadas || []), ...TEMPORADAS_ANTIGAS.filter((s) => !anosNovos.has(s.ano))];
   const q = quadroDeHonra(estado.carreira, listaDeCampeoes().lista, times, oficiais);
   const semTemporada = q.pendente ? "Registrando a temporada encerrada… aparece em instantes."
     : "Aparece depois da 1ª temporada encerrada.";
   const comSobeDesce = q.temporadas && !q.pendente;
   const desde = estado.carreira?.desde || "2026-12-04";
   const porPais = (lista) => ["Brasil", "Mundo"].map((p) => [p, lista.filter((x) => x.time?.pais === p)]).filter(([, l]) => l.length);
-  return `<p class="mm-info">Contando desde ${esc(dataBr(desde))} · ${q.temporadas} temporada${q.temporadas === 1 ? "" : "s"} encerrada${q.temporadas === 1 ? "" : "s"} · ligas (campeão de cada divisão e geral) + mata-matas</p>
+  return `<p class="mm-info">Títulos desde ${esc(TEMPORADAS_ANTIGAS.at(-1).ano)} · vices, acessos e quedas desde ${esc(dataBr(desde))} · ${q.temporadas} temporada${q.temporadas === 1 ? "" : "s"} encerrada${q.temporadas === 1 ? "" : "s"} · ligas (campeão de cada divisão e geral) + mata-matas</p>
     <div class="tt-colunas">
       ${barras("🏆 Mais títulos", q.titulos, "Nenhum título ainda.", "var(--diego)")}
       ${barras("🥈 Mais vices", q.vices, "Nenhum vice ainda.", "var(--bia)")}

@@ -79,6 +79,8 @@ direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre.
   com o campeão oficial), acessos, rebaixamentos, nunca caiu e nunca jogou a A.
   O Apps Script zera os times sem mudar `atualizadoEm`, então, quando aparece
   uma temporada nova ainda não registrada, o painel força a foto na hora.
+  Os campeões de 2019–2025 (antes do painel) ficam em
+  `painel/futebol/titulosAntigos.js` — só campeões, com o nome igual ao do time.
 - "Gerenciar": adicionar/editar time, importar totais, gerar chaveamento e
   encerrar temporada (estes dois chamam o Apps Script).
 

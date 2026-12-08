@@ -157,7 +157,8 @@ export function registrarNaCarreira(carreira, fotoAnterior, fotoNova, diaAnterio
 
 // Rankings: títulos e vices (ligas + mata-mata), subidas, quedas, nunca caiu, nunca jogou a A.
 // oficiais: docs de "temporadas" gravados pelo "Encerrar temporada" (Apps Script):
-// { ano, campeaoGeral, campeoesPorDivisao: { "Brasil-A": nome } }. São a fonte
+// { ano, campeaoGeral, campeoesPorDivisao: { "Brasil-A": nome } }. As antigas
+// (antes do painel, { antiga: true, mataMata: { brasil: nome } }) só têm campeões. São a fonte
 // dos títulos de liga; a tabela salva na carreira só dá os vices (quando o 1º
 // dela bate com o campeão oficial) e as subidas/quedas.
 export function quadroDeHonra(carreira, campeoesMM, timesAtuais, oficiais = []) {
@@ -167,8 +168,10 @@ export function quadroDeHonra(carreira, campeoesMM, timesAtuais, oficiais = []) 
   const conta = () => { const m = {}; return { m, add: (nome, onde) => { (m[nome] ||= { nome, time: porNome[nome], total: 0, onde: [] }); m[nome].total++; m[nome].onde.push(onde); } }; };
   const tit = conta(), vic = conta();
   const temporadas = carreira?.temporadas || [];
+  const ROT = { brasil: "Mata-mata Brasil", mundo: "Mata-mata Mundo", geral: "Mata-mata Geral" };
   const campeoesOficiais = {};
   oficiais.forEach((o) => {
+    Object.entries(o.mataMata || {}).forEach(([torneio, nome]) => { if (nome) tit.add(nome, ROT[torneio] || torneio); });
     Object.entries(o.campeoesPorDivisao || {}).forEach(([k, nome]) => {
       if (!nome) return;
       const div = k.replace("-", " ");
@@ -183,7 +186,6 @@ export function quadroDeHonra(carreira, campeoesMM, timesAtuais, oficiais = []) 
       if (ordem[1]) vic.add(nomeDe(ordem[1]), div);
     } else if (ordem[1] && campeoesOficiais[div]?.has(nomeDe(ordem[0]))) vic.add(nomeDe(ordem[1]), div);
   }));
-  const ROT = { brasil: "Mata-mata Brasil", mundo: "Mata-mata Mundo", geral: "Mata-mata Geral" };
   (campeoesMM || []).forEach((c) => {
     tit.add(c.campeao, ROT[c.torneio] || c.torneio);
     if (c.vice) vic.add(c.vice, ROT[c.torneio] || c.torneio);
@@ -209,7 +211,7 @@ export function quadroDeHonra(carreira, campeoesMM, timesAtuais, oficiais = []) 
   return {
     temporadas: Math.max(temporadas.length, oficiais.length),
     // encerrada no Apps Script, mas o painel ainda não registrou a virada (sobe/desce)
-    pendente: oficiais.length > temporadas.length,
+    pendente: oficiais.filter((o) => !o.antiga).length > temporadas.length,
     titulos: ranking(tit.m), vices: ranking(vic.m), subidas: lista(sobe), quedas: lista(cai),
     nuncaCaiu: timesAtuais.filter((t) => jogouA(t) && !cai[t.slug]).map(pelo),
     nuncaA: timesAtuais.filter((t) => !jogouA(t)).map(pelo),
