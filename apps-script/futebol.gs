@@ -12,6 +12,8 @@ const LIMITE_DIVISAO = 30;      // máximo de times por divisão (o dashboard us
 const PROMOVE_REBAIXA = 6;      // quantos sobem / descem entre divisões vizinhas
 const MAX_CHAVEAMENTO = 128;    // maior chaveamento suportado
 const TORNEIOS = { brasil: "Brasil", mundo: "Mundo", geral: null }; // null = todos os times
+// Copas: [primeira, última] posição do Brasil A e do Mundo A na temporada encerrada.
+const COPAS = { libertadores: [1, 6], sulamericana: [7, 12] };
 
 function getFirestoreDb() {
   const props = PropertiesService.getScriptProperties();
@@ -71,6 +73,9 @@ function doPost(e) {
 
     processarMataMata(db, timeA, golsA);
     processarMataMata(db, timeB, golsB);
+
+    processarCopas(db, timeA, golsA);
+    processarCopas(db, timeB, golsB);
 
     return criarResposta("Success", "Atualizado: " + timeA + " " + golsA + " x " + golsB + " " + timeB);
   } catch (err) {
@@ -163,9 +168,10 @@ function processarMataMata(db, nome, gols) {
   const jaTratados = {};
   confrontos.forEach((c) => {
     const m = c.obj;
-    if (m.vencedor) return; // já resolvido (ou BYE)
+    if (m.vencedor || m.fase === "Grupos") return; // já resolvido (ou BYE); grupos das copas são à parte
+    const lim = limitePernas(m);
     const aguardando =
-      (m.time1 === nome && (m.pernas1 || 0) < 2) || (m.time2 === nome && (m.pernas2 || 0) < 2);
+      (m.time1 === nome && (m.pernas1 || 0) < lim) || (m.time2 === nome && (m.pernas2 || 0) < lim);
     if (!aguardando) return;
     const t = torneioDe(m);
     if (jaTratados[t]) return; // no máximo um confronto ativo por chaveamento
@@ -190,7 +196,8 @@ function registrarPerna(db, confronto, nome, gols) {
 
   const pernas1Depois = ehTime1 ? pernaAtual + 1 : (m.pernas1 || 0);
   const pernas2Depois = !ehTime1 ? pernaAtual + 1 : (m.pernas2 || 0);
-  if (pernas1Depois === 2 && pernas2Depois === 2) {
+  const lim = limitePernas(m);
+  if (pernas1Depois === lim && pernas2Depois === lim) {
     fecharConfronto(db, confronto.path);
   }
 }
@@ -198,14 +205,9 @@ function registrarPerna(db, confronto, nome, gols) {
 function fecharConfronto(db, path) {
   // Relê o documento (garantia de ter os dois lados já gravados)
   const atual = db.getDocument(path).obj;
-  const total1 = (Number(atual.ida1) || 0) + (Number(atual.volta1) || 0);
-  const total2 = (Number(atual.ida2) || 0) + (Number(atual.volta2) || 0);
-
-  let vencedor;
-  if (total1 > total2) vencedor = atual.time1;
-  else if (total2 > total1) vencedor = atual.time2;
-  else {
-    // Empate no agregado → desempate por pontos na tabela geral
+  let vencedor = vencedorDoConfronto(atual);
+  if (!vencedor) {
+    // Empate no agregado (sem campanha de copa) → desempate por pontos na tabela geral
     const p1 = pontosDoTime(db, atual.time1);
     const p2 = pontosDoTime(db, atual.time2);
     vencedor = p1 >= p2 ? atual.time1 : atual.time2;
@@ -214,8 +216,24 @@ function fecharConfronto(db, path) {
   db.updateDocument(path, { vencedor }, ["vencedor"]);
 
   if (atual.proximaFase && atual.proximoSlot !== undefined && atual.proximoSlot !== null) {
-    avancarVencedor(db, torneioDe(atual), atual.proximaFase, atual.proximoSlot, vencedor);
+    avancarVencedor(db, torneioDe(atual), atual.proximaFase, atual.proximoSlot, vencedor, semente(atual, vencedor));
   }
+}
+
+// Quantos jogos cada lado faz no confronto: 2 (ida e volta) ou 1 (final única).
+function limitePernas(m) {
+  return m.jogoUnico ? 1 : 2;
+}
+
+// Função pura: quem passa pelo agregado; empate → melhor campanha (semente
+// menor, nas copas). Sem semente e empatado → null (quem chama desempata).
+function vencedorDoConfronto(m) {
+  const total1 = (Number(m.ida1) || 0) + (Number(m.volta1) || 0);
+  const total2 = (Number(m.ida2) || 0) + (Number(m.volta2) || 0);
+  if (total1 > total2) return m.time1;
+  if (total2 > total1) return m.time2;
+  if (m.seed1 != null && m.seed2 != null) return m.seed1 <= m.seed2 ? m.time1 : m.time2;
+  return null;
 }
 
 function pontosDoTime(db, nome) {
@@ -227,7 +245,7 @@ function pontosDoTime(db, nome) {
   }
 }
 
-function avancarVencedor(db, torneio, fase, slot, vencedor) {
+function avancarVencedor(db, torneio, fase, slot, vencedor, seed) {
   const confrontos = db.getDocuments(FUTEBOL_COLECAO_MATAMATA);
   const destino = confrontos.find((c) =>
     torneioDe(c.obj) === torneio && c.obj.fase === fase && c.obj.slot === slot);
@@ -238,7 +256,173 @@ function avancarVencedor(db, torneio, fase, slot, vencedor) {
 
   const atualizacao = {};
   atualizacao[campo] = vencedor;
-  db.updateDocument(destino.path, atualizacao, [campo]);
+  if (seed != null) atualizacao[campo === "time1" ? "seed1" : "seed2"] = seed; // copas: campanha desempata
+  db.updateDocument(destino.path, atualizacao, Object.keys(atualizacao));
+}
+
+// ==========================================
+// COPAS — Libertadores (1º–6º) e Sul-Americana (7º–12º) do Brasil A e do
+// Mundo A. Fase de grupos (3 grupos de 4, 2 de cada país, turno e returno)
+// e mata-mata por campanha (quartas e semi ida/volta, final única).
+// Tudo na coleção "matamata": jogos de grupo têm fase "Grupos"; cada jogo
+// real do time preenche o PRÓXIMO jogo dele no grupo (menor rodada).
+// ==========================================
+const GRUPOS = ["A", "B", "C"];
+// Turno (rodadas 1–3) de 4 times [0,1,2,3]; o returno inverte o mando.
+const RODADAS_TURNO = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+
+const ordenarPorCampanha = (lista) => lista.slice().sort((a, b) =>
+  (b.pontos || 0) - (a.pontos || 0) || (b.saldo || 0) - (a.saldo || 0) ||
+  (b.golsMarcados || 0) - (a.golsMarcados || 0) || String(a.nome).localeCompare(String(b.nome)));
+
+// Função pura: { brasil: [nomes 1º…12º], mundo: [...] } → docs dos grupos das duas copas.
+function montarCopas(listas, rng) {
+  rng = rng || Math.random;
+  const docs = [];
+  Object.keys(COPAS).forEach((copa) => {
+    const [de, ate] = COPAS[copa];
+    const br = listas.brasil.slice(de - 1, ate), mu = listas.mundo.slice(de - 1, ate);
+    if (br.length < 6 || mu.length < 6) return; // divisão pequena demais: sem essa copa
+    // potes: melhores 3 e 3 seguintes de cada país, um de cada pote por grupo
+    const potes = [br.slice(0, 3), mu.slice(0, 3), br.slice(3, 6), mu.slice(3, 6)].map((p) => embaralhar(p, rng));
+    GRUPOS.forEach((grupo, g) => {
+      const times = potes.map((p) => p[g]);
+      [0, 1].forEach((volta) => RODADAS_TURNO.forEach((jogos, r) => jogos.forEach(([a, b], k) => {
+        const rodada = volta * 3 + r + 1;
+        const [t1, t2] = volta ? [times[b], times[a]] : [times[a], times[b]];
+        docs.push({
+          id: `${copa}-grupo${grupo}-r${rodada}-${k}`,
+          dados: { torneio: copa, fase: "Grupos", grupo, rodada, slot: k, time1: t1, time2: t2, gols1: null, gols2: null, jogou1: false, jogou2: false },
+        });
+      })));
+    });
+  });
+  return docs;
+}
+
+// Função pura: o jogo de grupo (doc com .obj) de menor rodada que o time ainda não jogou.
+function proximoJogoDoGrupo(jogos, nome) {
+  const pendentes = jogos.filter((d) => d.obj.fase === "Grupos" &&
+    ((d.obj.time1 === nome && !d.obj.jogou1) || (d.obj.time2 === nome && !d.obj.jogou2)));
+  pendentes.sort((a, b) => a.obj.rodada - b.obj.rodada);
+  return pendentes[0] || null;
+}
+
+// Função pura: jogos de grupo (objetos) → { A: [{nome, pontos, saldo, golsMarcados, ...}] } ordenado.
+// Só conta jogo fechado (os dois jogaram).
+function classificarGrupos(jogos) {
+  const tab = {};
+  const linha = (grupo, nome) => {
+    tab[grupo] = tab[grupo] || {};
+    return (tab[grupo][nome] = tab[grupo][nome] || { nome, grupo, jogos: 0, pontos: 0, vitorias: 0, empates: 0, derrotas: 0, golsMarcados: 0, golsSofridos: 0, saldo: 0 });
+  };
+  jogos.filter((j) => j.fase === "Grupos").forEach((j) => {
+    const a = linha(j.grupo, j.time1), b = linha(j.grupo, j.time2);
+    if (!(j.jogou1 && j.jogou2)) return;
+    [[a, j.gols1, j.gols2], [b, j.gols2, j.gols1]].forEach(([t, gf, gc]) => {
+      t.jogos++; t.golsMarcados += gf; t.golsSofridos += gc; t.saldo = t.golsMarcados - t.golsSofridos;
+      if (gf > gc) { t.vitorias++; t.pontos += 3; } else if (gf === gc) { t.empates++; t.pontos += 1; } else t.derrotas++;
+    });
+  });
+  const saida = {};
+  Object.keys(tab).sort().forEach((g) => { saida[g] = ordenarPorCampanha(Object.values(tab[g])); });
+  return saida;
+}
+
+// Função pura: os 8 do mata-mata, do melhor pro pior: 1ºs, 2ºs, 2 melhores 3ºs.
+function classificadosDaCopa(grupos) {
+  const pos = (i) => ordenarPorCampanha(Object.keys(grupos).map((g) => grupos[g][i]).filter(Boolean));
+  return [...pos(0), ...pos(1), ...pos(2).slice(0, 2)].map((t) => t.nome);
+}
+
+// Função pura: chave das copas pelas sementes (1×8, 4×5, 2×7, 3×6). Mesmo
+// formato do montarChaveamento; a final é jogo único.
+function montarMataMataCopa(copa, seeds) {
+  const doc = (r, slot, extra) => ({
+    id: `${copa}-${r}-${slot}`,
+    dados: Object.assign({
+      torneio: copa, fase: nomeFase(r), slot,
+      proximaFase: r > 2 ? nomeFase(r / 2) : null, proximoSlot: r > 2 ? Math.floor(slot / 2) : null,
+      time1: "", time2: "", ida1: null, ida2: null, volta1: null, volta2: null,
+      pernas1: 0, pernas2: 0, vencedor: "", bye: false,
+    }, extra || {}),
+  });
+  const pares = [[1, 8], [4, 5], [2, 7], [3, 6]];
+  return [
+    ...pares.map(([a, b], slot) => doc(8, slot, { time1: seeds[a - 1], time2: seeds[b - 1], seed1: a, seed2: b })),
+    doc(4, 0), doc(4, 1),
+    doc(2, 0, { jogoUnico: true }),
+  ];
+}
+
+// Quando um time avança, a semente dele vai junto (desempate da fase seguinte).
+function semente(m, nome) {
+  return m.time1 === nome ? m.seed1 : m.time2 === nome ? m.seed2 : null;
+}
+
+// Função pura: { brasil, mundo } (nomes, 1º…12º) a partir da foto do histórico
+// do painel ({ slug: [pais, divisao, pontos, jogos, v, e, d, gm, gs] }).
+function listasDaFoto(foto, nomes) {
+  const da = (pais) => ordenarPorCampanha(Object.keys(foto)
+    .filter((s) => foto[s][0] === pais && foto[s][1] === "A")
+    .map((s) => ({ nome: nomes[s] || s, pontos: Number(foto[s][2]) || 0, golsMarcados: Number(foto[s][7]) || 0, saldo: (Number(foto[s][7]) || 0) - (Number(foto[s][8]) || 0) })))
+    .slice(0, 12).map((t) => t.nome);
+  return { brasil: da("Brasil"), mundo: da("Mundo") };
+}
+
+// Mesma coisa a partir dos times do banco (antes de zerar a temporada).
+function listasDosTimes(todos) {
+  const da = (pais) => ordenarPorCampanha(todos.filter((t) => t.pais === pais && t.divisao === "A")
+    .map((t) => ({ nome: t.nome, pontos: t.pontos || 0, golsMarcados: t.golsMarcados || 0, saldo: t.saldoGols || 0 })))
+    .slice(0, 12).map((t) => t.nome);
+  return { brasil: da("Brasil"), mundo: da("Mundo") };
+}
+
+// Apaga as copas antigas (grupos e mata-mata) e cria os grupos novos.
+function gerarCopas(db, listas) {
+  db.getDocuments(FUTEBOL_COLECAO_MATAMATA)
+    .filter((c) => Object.prototype.hasOwnProperty.call(COPAS, torneioDe(c.obj)))
+    .forEach((c) => db.deleteDocument(c.path));
+  const docs = montarCopas(listas);
+  docs.forEach((d) => db.createDocument(`${FUTEBOL_COLECAO_MATAMATA}/${d.id}`, d.dados));
+  const qtd = Object.keys(COPAS).filter((c) => docs.some((d) => d.dados.torneio === c)).length;
+  return qtd ? `Copas sorteadas: ${qtd} (${docs.length} jogos de grupo).` : "Copas: times insuficientes no Brasil A/Mundo A.";
+}
+
+// ?action=copas&dia=AAAA-MM-DD — gera as copas pela foto do painel daquele dia
+// (usado na 1ª edição, porque a classificação final de 2026 não ficou salva).
+function gerarCopasDaFoto(dia) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return "Erro: use ?action=copas&dia=AAAA-MM-DD";
+  const db = getFirestoreDb();
+  let foto;
+  try { foto = db.getDocument(`futebolHistorico/${dia}`).obj.times; } catch (e) { return `Erro: não há foto do dia ${dia}.`; }
+  const nomes = {};
+  db.getDocuments(FUTEBOL_COLECAO_TIMES).forEach((d) => { nomes[d.path.split("/").pop()] = d.obj.nome; });
+  return gerarCopas(db, listasDaFoto(foto, nomes));
+}
+
+// Um jogo real do time: preenche o próximo jogo dele no grupo de cada copa.
+// Quando o último jogo de grupo de uma copa fecha, monta o mata-mata dela.
+function processarCopas(db, nome, gols) {
+  const todos = db.getDocuments(FUTEBOL_COLECAO_MATAMATA);
+  Object.keys(COPAS).forEach((copa) => {
+    const daCopa = todos.filter((d) => torneioDe(d.obj) === copa);
+    const jogo = proximoJogoDoGrupo(daCopa, nome);
+    if (!jogo) return;
+    const lado = jogo.obj.time1 === nome && !jogo.obj.jogou1 ? 1 : 2;
+    const at = {};
+    at["gols" + lado] = gols;
+    at["jogou" + lado] = true;
+    db.updateDocument(jogo.path, at, Object.keys(at));
+    Object.assign(jogo.obj, at);
+
+    const grupos = daCopa.filter((d) => d.obj.fase === "Grupos").map((d) => d.obj);
+    const acabou = grupos.every((j) => j.jogou1 && j.jogou2);
+    const temChave = daCopa.some((d) => d.obj.fase !== "Grupos");
+    if (!acabou || temChave) return;
+    const seeds = classificadosDaCopa(classificarGrupos(grupos));
+    montarMataMataCopa(copa, seeds).forEach((d) => db.createDocument(`${FUTEBOL_COLECAO_MATAMATA}/${d.id}`, d.dados));
+  });
 }
 
 // ==========================================
@@ -365,7 +549,10 @@ function doGet(e) {
   if (acao === "encerrar") {
     return ContentService.createTextOutput(encerrarTemporada());
   }
-  return ContentService.createTextOutput("OK — use ?action=gerar&torneio=brasil|mundo|geral ou ?action=encerrar");
+  if (acao === "copas") {
+    return ContentService.createTextOutput(gerarCopasDaFoto(e.parameter.dia || ""));
+  }
+  return ContentService.createTextOutput("OK — use ?action=gerar&torneio=brasil|mundo|geral, ?action=encerrar ou ?action=copas&dia=AAAA-MM-DD");
 }
 
 // ==========================================
@@ -421,6 +608,9 @@ function encerrarTemporada() {
     recordes[m.id] = { label: m.label, time: melhor.nome, valor: melhor[m.campo] || 0 };
   });
 
+  // Copas da próxima temporada, pela classificação final (antes de zerar)
+  const copas = gerarCopas(db, listasDosTimes(todos));
+
   // Arquiva
   db.createDocument(`${FUTEBOL_COLECAO_TEMPORADAS}/${ano}`, {
     ano, encerradaEm: new Date(),
@@ -440,12 +630,13 @@ function encerrarTemporada() {
         pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0,
         golsMarcados: 0, golsSofridos: 0, saldoGols: 0, aproveitamento: 0,
         ultimoPlacar: "", posicaoAtual: 0, posicaoAnterior: 0, tendencia: "igual",
+        atualizadoEm: new Date(), // o painel percebe a virada da temporada por aqui
       },
-      ["pontos", "jogos", "vitorias", "empates", "derrotas", "golsMarcados", "golsSofridos", "saldoGols", "aproveitamento", "ultimoPlacar", "posicaoAtual", "posicaoAnterior", "tendencia"]
+      ["pontos", "jogos", "vitorias", "empates", "derrotas", "golsMarcados", "golsSofridos", "saldoGols", "aproveitamento", "ultimoPlacar", "posicaoAtual", "posicaoAnterior", "tendencia", "atualizadoEm"]
     );
   });
 
-  return `Temporada ${ano} encerrada! Campeão geral: ${campeaoGeral.nome}. Promoção/rebaixamento aplicado.`;
+  return `Temporada ${ano} encerrada! Campeão geral: ${campeaoGeral.nome}. Promoção/rebaixamento aplicado. ${copas}`;
 }
 
 // Função pura: decide quem sobe/desce. Divisões dinâmicas (A, B, C...): entre

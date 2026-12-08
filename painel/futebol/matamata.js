@@ -6,12 +6,14 @@ import { chave } from "./logica.js";
 import { esc } from "../util.js";
 
 export const TORNEIOS = { brasil: "Brasil", mundo: "Mundo", geral: "Geral (todos)" };
+export const COPAS = { libertadores: "Libertadores", sulamericana: "Sul-Americana" };
+const nomeDoTorneio = (t) => COPAS[t] || `Mata-mata ${TORNEIOS[t] || t}`;
 let torneio = "brasil";
 export const torneioAtual = () => torneio;
 
 const ALTURA_CONFRONTO = 96; // px por confronto da primeira fase
 
-function linhaTime(c, lado, logos) {
+export function linhaTime(c, lado, logos) {
   const nome = lado === 1 ? c.time1 : c.bye ? "BYE" : c.time2;
   const vazio = !nome || nome === "BYE";
   const rotulo = nome || "Aguardando…";
@@ -26,9 +28,9 @@ function linhaTime(c, lado, logos) {
   </div>`;
 }
 
-function chaveHtml() {
-  const fases = chave(estado.confrontos || [], torneio);
-  if (!fases.length) return `<p class="fb-vazio">Nenhum chaveamento ${esc(TORNEIOS[torneio])} gerado ainda. Use Gerenciar → Gerar chaveamento.</p>`;
+export function chaveHtml(t = torneio, vazio) {
+  const fases = chave(estado.confrontos || [], t);
+  if (!fases.length) return vazio ?? `<p class="fb-vazio">Nenhum chaveamento ${esc(TORNEIOS[t])} gerado ainda. Use Gerenciar → Gerar chaveamento.</p>`;
   const logos = {};
   (estado.times || []).forEach((t) => { if (t.logo) logos[t.nome] = t.logo; });
   const altura = Math.max(fases[0].confrontos.length, 1) * ALTURA_CONFRONTO;
@@ -54,7 +56,7 @@ function campeoesHtml() {
   const titulos = listaDeCampeoes().lista;
   const cards = titulos.map((c) => `<div class="mm-titulo">
       ${logos[c.campeao] ? `<img src="${esc(logos[c.campeao])}" alt="" loading="lazy">` : '<span class="mm-sem"></span>'}
-      <div><span class="mm-titulo-torneio">🏆 Mata-mata ${esc(TORNEIOS[c.torneio] || c.torneio)}${c.em ? ` · ${esc(dataBr(c.em))}` : ""}</span>
+      <div><span class="mm-titulo-torneio">🏆 ${esc(nomeDoTorneio(c.torneio))}${c.em ? ` · ${esc(dataBr(c.em))}` : ""}</span>
         <b>${esc(c.campeao)}</b>${c.vice ? `<small>vice: ${esc(c.vice)}</small>` : ""}</div>
     </div>`);
   const corpo = cards.length ? `<div class="mm-titulos">${cards.join("")}</div>` : '<p class="fb-vazio">Nenhum campeão ainda.</p>';

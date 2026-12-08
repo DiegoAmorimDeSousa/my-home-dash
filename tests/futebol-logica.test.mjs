@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ordenarTabela, zona, destaques, fotoDoDia, posicoesNaFoto, evolucao, chave, diaLocal,
-  campeoesDaChave, juntarCampeoes, virada, registrarNaCarreira, quadroDeHonra,
+  campeoesDaChave, juntarCampeoes, virada, registrarNaCarreira, quadroDeHonra, gruposDaCopa,
 } from "../painel/futebol/logica.js";
 import { divisoesDe, alocarDivisao } from "../painel/futebol/divisoes.js";
 
@@ -227,4 +227,38 @@ test("quadroDeHonra: temporadas antigas (só campeões) contam títulos, inclusi
   assert.equal(q.pendente, false);
   assert.deepEqual(q.titulos.find((x) => x.nome === "Goiás").onde, ["Brasil A"]);
   assert.deepEqual(q.titulos.find((x) => x.nome === "Bahia").onde, ["Mata-mata Brasil"]);
+});
+
+// ── Copas ──
+const jg = (grupo, rodada, t1, g1, t2, g2) => ({ torneio: "libertadores", fase: "Grupos", grupo, rodada, time1: t1, time2: t2,
+  gols1: g1, gols2: g2, jogou1: g1 !== null, jogou2: g2 !== null });
+
+test("gruposDaCopa: tabela por grupo (só jogos fechados) e jogos por rodada", () => {
+  const conf = [
+    jg("A", 1, "X", 2, "Y", 0), jg("A", 1, "Z", 1, "W", 1), jg("A", 2, "X", 0, "Z", null),
+    jg("B", 1, "K", 3, "L", 1),
+    { torneio: "libertadores", fase: "Quartas", slot: 0, time1: "X", time2: "K" },
+    { torneio: "brasil", fase: "Final", slot: 0, time1: "X", time2: "Y" },
+  ];
+  const g = gruposDaCopa(conf, "libertadores");
+  assert.deepEqual(g.map((x) => x.grupo), ["A", "B"]);
+  assert.deepEqual(g[0].tabela.map((t) => [t.nome, t.pontos, t.jogos]), [["X", 3, 1], ["W", 1, 1], ["Z", 1, 1], ["Y", 0, 1]]);
+  assert.deepEqual(g[0].rodadas.map((r) => [r.rodada, r.jogos.length]), [[1, 2], [2, 1]]);
+});
+
+test("chave ignora os jogos de grupo e a final única fecha com 1 jogo de cada lado", () => {
+  const conf = [
+    jg("A", 1, "X", 2, "Y", 0),
+    { torneio: "libertadores", fase: "Final", slot: 0, time1: "X", time2: "K", ida1: 1, ida2: 1, pernas1: 1, pernas2: 1, jogoUnico: true },
+  ];
+  const fases = chave(conf, "libertadores");
+  assert.deepEqual(fases.map((f) => f.fase), ["Final"]);
+  assert.equal(fases[0].confrontos[0].completo, true);
+  assert.equal(fases[0].confrontos[0].empateAgregado, true);
+});
+
+test("quadroDeHonra: campeão e vice das copas com o nome da copa", () => {
+  const q = quadroDeHonra(null, [{ torneio: "libertadores", campeao: "Goiás", vice: "Bahia" }, { torneio: "sulamericana", campeao: "Goiás" }], atuaisDe(fim), []);
+  assert.deepEqual(q.titulos.find((x) => x.nome === "Goiás").onde, ["Libertadores", "Sul-Americana"]);
+  assert.deepEqual(q.vices.find((x) => x.nome === "Bahia").onde, ["Libertadores"]);
 });

@@ -21,6 +21,7 @@ import { futebolVisivel } from "./futebol/tela.js";
 import { integracoesVisivel } from "./integracoes/tela.js";
 import "./futebol/graficos.js";
 import "./futebol/matamata.js";
+import "./futebol/copas.js";
 import "./futebol/titulos.js";
 import "./futebol/gerenciar.js";
 import { fecharFolha, folhaAberta } from "./folha.js";

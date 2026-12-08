@@ -21,7 +21,7 @@ let divisao = (() => {
   catch { return { pais: "Brasil", div: "A" }; }
 })();
 
-export const ganchos = { graficos: () => "", matamata: () => "", titulos: () => "", gerenciar: null, editarTime: null };
+export const ganchos = { graficos: () => "", matamata: () => "", copas: () => "", titulos: () => "", gerenciar: null, editarTime: null };
 
 export function iniciarFutebolAba() {
   if (iniciado) return;
@@ -154,12 +154,13 @@ export function render() {
   if (estado.erro) corpo = '<div class="bloco"><p class="erro">Não consegui ler o futebol.</p></div>';
   else if (!estado.times) corpo = '<div class="bloco"><p class="carregando">Carregando tabela…</p></div>';
   else corpo = (estado.parcial ? '<p class="fb-parcial">Sem conexão com o servidor: mostrando o que estava salvo no aparelho (pode faltar time).</p>' : "")
-    + (subAba === "tabela" ? tabelaAbaHtml() : subAba === "titulos" ? ganchos.titulos() : ganchos.matamata());
+    + (subAba === "tabela" ? tabelaAbaHtml() : subAba === "titulos" ? ganchos.titulos() : subAba === "copas" ? ganchos.copas() : ganchos.matamata());
   raiz.innerHTML = `<div class="fb">
     <div class="fn-acoes">
       <div class="fn-subabas" role="tablist">
         <button role="tab" class="${subAba === "tabela" ? "ativo" : ""}" onclick="futebol.subAba('tabela')">Tabela</button>
         <button role="tab" class="${subAba === "matamata" ? "ativo" : ""}" onclick="futebol.subAba('matamata')">Mata-mata</button>
+        <button role="tab" class="${subAba === "copas" ? "ativo" : ""}" onclick="futebol.subAba('copas')">Copas</button>
         <button role="tab" class="${subAba === "titulos" ? "ativo" : ""}" onclick="futebol.subAba('titulos')">Títulos</button>
       </div>
       <button class="fb-gerenciar" onclick="futebol.gerenciar()">⚙ Gerenciar</button>

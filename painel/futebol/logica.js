@@ -81,17 +81,43 @@ function tamanhoDaFase(fase) {
 }
 
 export function chave(confrontos, torneio) {
-  const doTorneio = confrontos.filter((c) => (c.torneio || "brasil") === torneio);
+  const doTorneio = confrontos.filter((c) => (c.torneio || "brasil") === torneio && c.fase !== "Grupos");
   const fases = [...new Set(doTorneio.map((c) => c.fase))].sort((a, b) => tamanhoDaFase(b) - tamanhoDaFase(a));
   return fases.map((fase) => ({
     fase,
     confrontos: doTorneio.filter((c) => c.fase === fase).sort((a, b) => n(a.slot) - n(b.slot)).map((c) => {
       const agregado1 = n(c.ida1) + n(c.volta1);
       const agregado2 = n(c.ida2) + n(c.volta2);
-      const completo = !c.bye && n(c.pernas1) === 2 && n(c.pernas2) === 2;
+      const pernas = c.jogoUnico ? 1 : 2; // final das copas: jogo único
+      const completo = !c.bye && n(c.pernas1) === pernas && n(c.pernas2) === pernas;
       return { ...c, agregado1, agregado2, completo, empateAgregado: completo && agregado1 === agregado2 };
     }),
   }));
+}
+
+// Fase de grupos das copas (mesma regra do Apps Script): tabela por grupo
+// (pontos, saldo, gols, nome — só jogos em que os dois já jogaram) e os jogos
+// por rodada. [{ grupo, tabela: [{nome, jogos, pontos, vitorias, empates, derrotas, golsMarcados, golsSofridos, saldo}], rodadas: [{rodada, jogos}] }]
+export function gruposDaCopa(confrontos, copa) {
+  const jogos = confrontos.filter((c) => c.torneio === copa && c.fase === "Grupos");
+  const grupos = {};
+  const linha = (g, nome) => ((grupos[g] ||= { tab: {}, jogos: [] }).tab[nome] ||= { nome, jogos: 0, pontos: 0, vitorias: 0, empates: 0, derrotas: 0, golsMarcados: 0, golsSofridos: 0, saldo: 0 });
+  jogos.forEach((j) => {
+    const a = linha(j.grupo, j.time1), b = linha(j.grupo, j.time2);
+    grupos[j.grupo].jogos.push(j);
+    if (!(j.jogou1 && j.jogou2)) return;
+    [[a, n(j.gols1), n(j.gols2)], [b, n(j.gols2), n(j.gols1)]].forEach(([t, gf, gc]) => {
+      t.jogos++; t.golsMarcados += gf; t.golsSofridos += gc; t.saldo = t.golsMarcados - t.golsSofridos;
+      if (gf > gc) { t.vitorias++; t.pontos += 3; } else if (gf === gc) { t.empates++; t.pontos++; } else t.derrotas++;
+    });
+  });
+  return Object.keys(grupos).sort().map((grupo) => {
+    const { tab, jogos: js } = grupos[grupo];
+    const tabela = Object.values(tab).sort((x, y) => y.pontos - x.pontos || y.saldo - x.saldo || y.golsMarcados - x.golsMarcados || x.nome.localeCompare(y.nome));
+    const rodadas = [...new Set(js.map((j) => n(j.rodada)))].sort((x, y) => x - y)
+      .map((rodada) => ({ rodada, jogos: js.filter((j) => n(j.rodada) === rodada).sort((x, y) => n(x.slot) - n(y.slot)) }));
+    return { grupo, tabela, rodadas };
+  });
 }
 
 // Campeão de cada torneio cuja Final já tem vencedor. A "chave" identifica o
@@ -168,7 +194,7 @@ export function quadroDeHonra(carreira, campeoesMM, timesAtuais, oficiais = []) 
   const conta = () => { const m = {}; return { m, add: (nome, onde) => { (m[nome] ||= { nome, time: porNome[nome], total: 0, onde: [] }); m[nome].total++; m[nome].onde.push(onde); } }; };
   const tit = conta(), vic = conta();
   const temporadas = carreira?.temporadas || [];
-  const ROT = { brasil: "Mata-mata Brasil", mundo: "Mata-mata Mundo", geral: "Mata-mata Geral" };
+  const ROT = { brasil: "Mata-mata Brasil", mundo: "Mata-mata Mundo", geral: "Mata-mata Geral", libertadores: "Libertadores", sulamericana: "Sul-Americana" };
   const campeoesOficiais = {};
   oficiais.forEach((o) => {
     Object.entries(o.mataMata || {}).forEach(([torneio, nome]) => { if (nome) tit.add(nome, ROT[torneio] || torneio); });

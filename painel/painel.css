@@ -870,3 +870,24 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .mq-titulo { margin: 0 0 2px; font-family: var(--fonte-display); font-size: 26px; }
 .mq-adicionar { margin-top: 12px; }
 .mq-dica { margin: 6px 2px 0; color: var(--suave); font-size: 13px; }
+
+/* Copas (Libertadores / Sul-Americana) */
+.cp-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin: 12px 0 14px; }
+.cp-tabela { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.cp-tabela th { font-size: 12px; color: var(--suave); font-weight: 700; padding: 4px; text-align: center; }
+.cp-tabela td { padding: 6px 4px; text-align: center; border-top: 1px solid var(--linha); }
+.cp-tabela th:nth-child(2), .cp-tabela td.cp-time { text-align: left; }
+.cp-time { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cp-time img, .cp-time .mm-sem { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.cp-time span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-passa td:first-child { box-shadow: inset 3px 0 0 var(--diego); }
+.cp-rodadas { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.cp-rodada { display: grid; grid-template-columns: 30px 1fr; gap: 4px 8px; align-items: center; }
+.cp-rodada-n { grid-row: span 2; font-size: 12px; font-weight: 700; color: var(--suave); }
+.cp-jogo { display: grid; grid-template-columns: 1fr 22px 10px 22px 1fr; align-items: center; gap: 4px; font-size: 14px; color: var(--suave); }
+.cp-jogo.fechado { color: inherit; }
+.cp-jogo b { text-align: center; border-radius: 6px; background: var(--bloco-alto); font-variant-numeric: tabular-nums; }
+.cp-jogo i { text-align: center; font-style: normal; opacity: .6; }
+.cp-j1 { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-j2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { .cp-grupos { grid-template-columns: 1fr; } }

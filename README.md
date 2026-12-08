@@ -63,7 +63,15 @@ direto pelo painel; cada aba só começa a ler o banco na primeira vez que abre.
 ## Futebol
 
 - Os resultados chegam pela planilha (Apps Script), que atualiza `times`.
-- Sub-abas: Tabela, Mata-mata e Títulos.
+- Sub-abas: Tabela, Mata-mata, Copas e Títulos.
+- Copas (Libertadores: 1º–6º do Brasil A e do Mundo A; Sul-Americana: 7º–12º):
+  o "Encerrar temporada" sorteia 3 grupos de 4 (2 do Brasil + 2 do Mundo),
+  turno e returno; quando os grupos acabam, o Apps Script monta quartas e semi
+  (ida e volta) e a final em jogo único com os 2 primeiros de cada grupo e os 2
+  melhores 3º. Ficam na coleção `matamata` (`fase: "Grupos"` nos jogos de
+  grupo). Cada jogo real preenche o próximo jogo do time em cada competição.
+  O script está em `apps-script/futebol.gs`; `?action=copas&dia=AAAA-MM-DD`
+  gera as copas a partir de uma foto do histórico.
 - Gráficos: ataque × defesa, vitórias/empates/derrotas e evolução da posição.
 - Histórico: o painel aberto guarda uma foto por dia da tabela em
   `futebolHistorico/AAAA-MM-DD` (só quando há resultado novo; ~8 KB por dia).
