@@ -32,6 +32,23 @@ function slugify(nome) {
     .replace(/(^-|-$)/g, "");
 }
 
+// ==========================================
+// CHAVE — o endereço deste web app está no repositório público, então toda
+// chamada precisa trazer a chave guardada em Propriedades do Script →
+// CHAVE_PAINEL. Sem a propriedade, recusa tudo (falha fechada).
+// O celular manda a chave no corpo ("chave": "...") ou no endereço (?chave=...);
+// o painel pede a chave uma vez e guarda só naquele aparelho.
+// ==========================================
+function chaveValida(chave) {
+  const certa = PropertiesService.getScriptProperties().getProperty("CHAVE_PAINEL");
+  if (!certa || !chave) return false;
+  const a = String(chave), b = String(certa);
+  if (a.length !== b.length) return false;
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return dif === 0;
+}
+
 function criarResposta(status, msg) {
   return ContentService.createTextOutput(JSON.stringify({ result: status, message: msg }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -43,6 +60,8 @@ function criarResposta(status, msg) {
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
+    const chave = data.chave || (e.parameter && e.parameter.chave);
+    if (!chaveValida(chave)) return criarResposta("Erro", "Chave inválida");
     const texto = data.conteudo || "";
     if (!texto) return criarResposta("Erro", "Sem conteúdo");
 
@@ -543,6 +562,7 @@ function gerarTorneio(torneio) {
 
 function doGet(e) {
   const acao = e && e.parameter ? e.parameter.action : "";
+  if (acao && !chaveValida(e.parameter.chave)) return ContentService.createTextOutput("Chave inválida");
   if (acao === "gerar") {
     return ContentService.createTextOutput(gerarTorneio((e.parameter.torneio || "brasil").toLowerCase()));
   }
@@ -552,7 +572,7 @@ function doGet(e) {
   if (acao === "copas") {
     return ContentService.createTextOutput(gerarCopasDaFoto(e.parameter.dia || ""));
   }
-  return ContentService.createTextOutput("OK — use ?action=gerar&torneio=brasil|mundo|geral, ?action=encerrar ou ?action=copas&dia=AAAA-MM-DD");
+  return ContentService.createTextOutput("OK — use ?action=gerar&torneio=brasil|mundo|geral, ?action=encerrar ou ?action=copas&dia=AAAA-MM-DD, sempre com &chave=...");
 }
 
 // ==========================================

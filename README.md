@@ -109,7 +109,8 @@ um token fine-grained do GitHub (só este repositório, Actions: Read and write)
 **O token vence em 07/03/2027** (avisa no topo do Início 30 dias antes e no Telegram do Diego 14 dias antes; a data fica em `painel/integracoes/lista.js`): quando vencer, gere outro e troque nos 3
 cronjobs. Os agendamentos do próprio GitHub foram tirados porque atrasavam horas.
 Secrets (Settings → Secrets and variables →
-Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`. Para descobrir
+Actions): `TELEGRAM_TOKEN`, `TELEGRAM_DIEGO`, `TELEGRAM_BEATRIZ`, e
+`FIREBASE_EMAIL`/`FIREBASE_SENHA` (conta da casa, pra ler o banco). Para descobrir
 um chat id: a pessoa manda "oi" pro bot e abre
 `https://api.telegram.org/bot<TOKEN>/getUpdates`.
 
@@ -140,10 +141,19 @@ A lista fica em `painel/integracoes/lista.js`; serviço novo ou token renovado
 A cada publicação, atualize `versao.json` e a constante `VERSAO` em `painel/atualizar.js` com o mesmo valor (data e hora). O painel aberto confere
 o arquivo a cada 10 minutos e recarrega quando estiver no Início sem nada aberto.
 
-## Regras do Firestore
+## Segurança (login e chave)
 
-Toda coleção usada precisa de regra liberando o usuário logado (login anônimo),
-inclusive `tarefas`, `listas`, `itens`, `orcamento` e `futebolHistorico`.
+O repositório é público, então nada que está aqui é segredo. Por isso:
+
+- **Firestore:** o painel entra com a conta da casa (e-mail e senha do
+  Firebase Authentication; cada aparelho pede uma vez e guarda). As regras só
+  aceitam o UID dessa conta — cópia em `firestore.rules`. O login anônimo fica
+  desligado no Firebase.
+- **Apps Script:** o endereço está em `painel/futebol/dados.js`, então toda
+  chamada precisa da chave `CHAVE_PAINEL` (Propriedades do Script). O celular
+  manda a chave junto do placar; o painel pede a chave uma vez em "Gerenciar".
+
+Passo a passo de como ligar tudo isso: `docs/seguranca.md`.
 
 ## Testes
 

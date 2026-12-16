@@ -153,3 +153,25 @@ test("avisoVencimentos: linha extra 14 dias antes, vazio fora disso", () => {
   assert.equal(avisoVencimentos(lista, "2027-02-21"), "⚠️ <b>Token &lt;GitHub&gt; vence em 14 dias</b>\nTrocar nos cronjobs");
   assert.match(avisoVencimentos(lista, "2027-03-09"), /venceu há 2 dias/);
 });
+
+test("entrar: com FIREBASE_EMAIL/SENHA usa a conta da casa; sem eles, o anônimo de antes", async () => {
+  const { entrar } = await import("../telegram/firestore.js");
+  const original = globalThis.fetch;
+  const pedidos = [];
+  globalThis.fetch = async (url, opcoes) => {
+    pedidos.push({ url, corpo: JSON.parse(opcoes.body || "{}") });
+    return { ok: true, status: 200, json: async () => ({ idToken: "tok" }) };
+  };
+  try {
+    const casa = await entrar({ FIREBASE_EMAIL: "casa@exemplo.com", FIREBASE_SENHA: "s" });
+    assert.equal(casa.idToken, "tok");
+    assert.match(pedidos[0].url, /signInWithPassword/);
+    assert.equal(pedidos[0].corpo.email, "casa@exemplo.com");
+    await casa.apagar();
+    assert.equal(pedidos.length, 1); // conta da casa não é apagada
+    await entrar({});
+    assert.match(pedidos[1].url, /signUp/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

@@ -6,6 +6,7 @@
 //   SO_DIEGO       "true" → tudo vai só pro Diego (pra testar)
 //   DRY_RUN        "1" → imprime em vez de enviar
 //   TELEGRAM_TOKEN, TELEGRAM_DIEGO, TELEGRAM_BEATRIZ (Secrets)
+//   FIREBASE_EMAIL, FIREBASE_SENHA (Secrets) — conta da casa no Firebase
 import { pathToFileURL } from "node:url";
 import { entrar, lerDoc, lerColecao } from "./firestore.js";
 import { mensagemOntem, mensagemHoje, mensagemSemana, mensagemFutebol, avisoVencimentos } from "./mensagens.js";
@@ -63,7 +64,7 @@ async function main() {
 
   // [{ para, texto }]
   const envios = [];
-  const sessao = await entrar();
+  const sessao = await entrar(env);
   try {
     if (qual === "futebol") {
       const times = await lerColecao(sessao.idToken, "times");

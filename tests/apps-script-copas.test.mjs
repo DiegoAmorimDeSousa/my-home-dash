@@ -134,6 +134,7 @@ test("simulação: grupos → mata-mata montado sozinho → final única → cam
   const db = bancoFalso();
   sim.getFirestoreDb = () => db;
   sim.ContentService = { createTextOutput: (t) => ({ setMimeType: () => t }), MimeType: { JSON: "json" } };
+  sim.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k === "CHAVE_PAINEL" ? "chave-de-teste" : null) }) };
   const times = [...BR, ...MU];
   times.forEach((nome, i) => db.createDocument(`times/${nome.toLowerCase()}`, { nome, pais: nome.startsWith("BR") ? "Brasil" : "Mundo", divisao: "A", pontos: 100 - i }));
   // um confronto do mata-mata Brasil em andamento com BR1
@@ -142,7 +143,7 @@ test("simulação: grupos → mata-mata montado sozinho → final única → cam
 
   // Cada "jogo real": o time faz gols = número dele (BR1 faz 1, BR12 faz 12…): os de número alto vencem.
   const gols = (t) => Number(t.slice(2));
-  const jogar = (t) => sim.doPost({ postData: { contents: JSON.stringify({ conteudo: `Título: ${t} - Fulano | Partida finalizada: ${gols(t)} - 0` }) } });
+  const jogar = (t) => sim.doPost({ postData: { contents: JSON.stringify({ chave: "chave-de-teste", conteudo: `Título: ${t} - Fulano | Partida finalizada: ${gols(t)} - 0` }) } });
   const daCopa = (c) => db.getDocuments("matamata").map((d) => d.obj).filter((o) => o.torneio === c);
   for (let rodada = 0; rodada < 6; rodada++) times.forEach(jogar);
 
@@ -166,4 +167,28 @@ test("simulação: grupos → mata-mata montado sozinho → final única → cam
   // Libertadores: quem faz mais gols é o 6º de cada país → BR6 ou MU6
   assert.ok(["BR6", "MU6"].includes(daCopa("libertadores").find((o) => o.fase === "Final").vencedor));
   assert.ok(["BR12", "MU12"].includes(daCopa("sulamericana").find((o) => o.fase === "Final").vencedor));
+});
+
+test("chave: sem a chave certa, o web app não grava placar nem roda ações", () => {
+  const sim = vm.createContext({ Date, JSON, Math, Object, Number, String, Set, Array });
+  vm.runInContext(fs.readFileSync(new URL("../apps-script/futebol.gs", import.meta.url), "utf8"), sim);
+  let mexeuNoBanco = false;
+  sim.getFirestoreDb = () => { mexeuNoBanco = true; return bancoFalso(); };
+  sim.ContentService = { createTextOutput: (t) => ({ setMimeType: () => t, texto: t }), MimeType: { JSON: "json" } };
+  let chave = null; // sem propriedade: recusa tudo
+  sim.PropertiesService = { getScriptProperties: () => ({ getProperty: () => chave }) };
+  const placar = (c) => sim.doPost({ postData: { contents: JSON.stringify({ chave: c, conteudo: "Título: A - B | Partida finalizada: 1 - 0" }) }, parameter: {} });
+  const acao = (p) => sim.doGet({ parameter: p });
+
+  assert.match(placar("qualquer"), /Chave inválida/);
+  chave = "certa";
+  assert.match(placar(undefined), /Chave inválida/);
+  assert.match(placar("errada"), /Chave inválida/);
+  assert.equal(acao({ action: "encerrar" }).texto, "Chave inválida");
+  assert.equal(acao({ action: "encerrar", chave: "errada" }).texto, "Chave inválida");
+  assert.equal(acao({ action: "gerar", torneio: "brasil" }).texto, "Chave inválida");
+  assert.equal(mexeuNoBanco, false);
+  // chave no endereço do POST também vale
+  const r = sim.doPost({ postData: { contents: JSON.stringify({ conteudo: "sem placar" }) }, parameter: { chave: "certa" } });
+  assert.match(r, /ignorada/);
 });

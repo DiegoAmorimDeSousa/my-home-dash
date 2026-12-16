@@ -1,6 +1,8 @@
 // Firestore pela API REST (sem SDK, sem npm), pro script do Telegram rodar no
-// GitHub Actions. Entra como usuário anônimo — igual ao painel — e apaga esse
-// usuário no fim, pra não acumular contas.
+// GitHub Actions. Entra com a conta da casa (Secrets FIREBASE_EMAIL e
+// FIREBASE_SENHA). Sem esses Secrets, cai no modo antigo: usuário anônimo,
+// apagado no fim pra não acumular contas (só funciona enquanto o login
+// anônimo estiver ligado no Firebase).
 
 // Mesma apiKey pública de shared/firebase.js (aquele arquivo importa o SDK do
 // CDN e não roda no Node).
@@ -34,7 +36,14 @@ async function pedir(operacao, url, opcoes = {}) {
   return r.json();
 }
 
-export async function entrar() {
+export async function entrar(env = {}) {
+  if (env.FIREBASE_EMAIL && env.FIREBASE_SENHA) {
+    const r = await pedir("login da casa", `${AUTH}:signInWithPassword?key=${API_KEY}`, {
+      method: "POST",
+      body: JSON.stringify({ email: env.FIREBASE_EMAIL, password: env.FIREBASE_SENHA, returnSecureToken: true }),
+    });
+    return { idToken: r.idToken, apagar: async () => {} };
+  }
   const r = await pedir("login anônimo", `${AUTH}:signUp?key=${API_KEY}`, { method: "POST", body: JSON.stringify({ returnSecureToken: true }) });
   const { idToken } = r;
   return {

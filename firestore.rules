@@ -1,0 +1,15 @@
+// Regras do Firestore (cópia de referência — quem vale é o que está no console:
+// Firebase → Firestore → Regras). Só a conta da casa lê e grava.
+// Troque COLE_AQUI_O_UID pelo "UID do usuário" da conta da casa
+// (Firebase → Authentication → Usuários). O UID não é segredo, mas a lista de
+// quem entra fica aqui: se um dia tiver duas contas, ponha os dois UIDs.
+// O Apps Script grava com a service account, que não passa por estas regras.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{documento=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid in ["COLE_AQUI_O_UID"];
+    }
+  }
+}

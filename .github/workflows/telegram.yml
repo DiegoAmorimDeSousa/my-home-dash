@@ -36,3 +36,5 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_DIEGO: ${{ secrets.TELEGRAM_DIEGO }}
           TELEGRAM_BEATRIZ: ${{ secrets.TELEGRAM_BEATRIZ }}
+          FIREBASE_EMAIL: ${{ secrets.FIREBASE_EMAIL }}
+          FIREBASE_SENHA: ${{ secrets.FIREBASE_SENHA }}

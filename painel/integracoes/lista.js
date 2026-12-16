@@ -50,6 +50,7 @@ export const INTEGRACOES = [
     segredos: [
       { nome: "TELEGRAM_TOKEN", onde: "GitHub Secrets. É o token do bot; se trocar no @BotFather, troque aqui também." },
       { nome: "TELEGRAM_DIEGO e TELEGRAM_BEATRIZ", onde: "GitHub Secrets. O chat id de cada um (pessoa manda /start pro bot e abre getUpdates)." },
+      { nome: "FIREBASE_EMAIL e FIREBASE_SENHA", onde: "GitHub Secrets. A conta da casa no Firebase, pro envio do Telegram ler o banco. Trocou a senha no Firebase? Troque aqui." },
     ],
     consertar: [
       "Mandar um lembrete na mão: Actions → Telegram → Run workflow (escolha a mensagem; \"só pro Diego\" vem marcado).",
@@ -92,14 +93,16 @@ export const INTEGRACOES = [
     icone: LOGO("firebase"),
     nome: "Firebase (Firestore)",
     papel: "O banco de tudo: tarefas, casa, finanças, futebol.",
-    onde: "Projeto my-home-dash-b554d, plano Spark (grátis). Login anônimo; as regras exigem estar logado.",
+    onde: "Projeto my-home-dash-b554d, plano Spark (grátis). Login com a conta da casa (e-mail e senha); as regras só aceitam o UID dela (cópia em firestore.rules).",
     links: [
       { texto: "Banco", url: `${FIREBASE}/firestore` },
       { texto: "Uso / cota", url: `${FIREBASE}/firestore/usage` },
       { texto: "Regras", url: `${FIREBASE}/firestore/rules` },
+      { texto: "Contas (login)", url: `${FIREBASE}/authentication/users` },
     ],
     segredos: [
       { nome: "apiKey", onde: "shared/firebase.js. É pública de propósito (não é segredo); quem protege são as regras." },
+      { nome: "Senha da conta da casa", onde: "Só na cabeça de vocês e nos GitHub Secrets (FIREBASE_SENHA). Cada aparelho pede uma vez e guarda o login." },
     ],
     consertar: [
       "\"Quota exceeded\": passou de 50 mil leituras no dia. Volta sozinho por volta das 05:00 (Brasília).",
@@ -110,11 +113,15 @@ export const INTEGRACOES = [
     id: "apps-script",
     icone: LOGO("googleappsscript"),
     nome: "Google Apps Script (futebol)",
-    papel: "Ações de administração do futebol: gerar chaveamento e encerrar temporada.",
-    onde: "Web app do Apps Script; o endereço fica em painel/futebol/dados.js (URL_APPS_SCRIPT).",
+    papel: "Recebe os placares do celular e roda as ações do futebol: gerar chaveamento e encerrar temporada.",
+    onde: "Web app do Apps Script; o endereço fica em painel/futebol/dados.js (URL_APPS_SCRIPT). Como o endereço é público, toda chamada precisa da chave.",
     links: [{ texto: "Meus scripts", url: "https://script.google.com/home" }],
-    segredos: [],
+    segredos: [
+      { nome: "CHAVE_PAINEL", onde: "Propriedades do Script (Configurações do projeto). Uma cópia vai no envio de placar do celular e cada aparelho do painel pede uma vez (fica no navegador)." },
+      { nome: "FIREBASE_SA_JSON", onde: "Propriedades do Script. A service account que grava no Firestore." },
+    ],
     consertar: [
+      "\"Chave inválida\": a chave do pedido não bate com CHAVE_PAINEL. No painel, é só tentar de novo que ele pede a chave; no celular, confira a chave no envio do placar.",
       "Se reimplantar o script como implantação nova, o endereço muda: troque URL_APPS_SCRIPT.",
     ],
   },

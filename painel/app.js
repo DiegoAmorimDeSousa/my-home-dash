@@ -1,7 +1,7 @@
 // Painel da casa (index.html): relógio, clima, navegação entre abas e a tela
 // de Início — tarefas de hoje (marcáveis), boss, gastos do mês e futebol.
 // Todas as abas (Tarefas, Casa, Finanças, Futebol) são nativas.
-import { db, entrar, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
+import { db, entrar, definirPedidoDeLogin, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
 import {
   iniciarStore, onStoreChange, getOwners, exportState, processRollover, getBossState, todayStr,
 } from "./tarefas/store.js";
@@ -24,7 +24,7 @@ import "./futebol/matamata.js";
 import "./futebol/copas.js";
 import "./futebol/titulos.js";
 import "./futebol/gerenciar.js";
-import { fecharFolha, folhaAberta } from "./folha.js";
+import { fecharFolha, folhaAberta, pedirLogin } from "./folha.js";
 import { esc, brl, CHECK } from "./util.js";
 import { pontuacaoComodos, sobraDoMes, comprasPossiveis, prioridadesCasa } from "./casa/logica.js";
 import "./casa/ligar-gastos.js"; // folha "Isso teve gasto?" ao marcar item da Casa
@@ -316,6 +316,7 @@ function ouvirOrcamentoDoMes() {
 }
 
 // ── INÍCIO ──────────────────────────────────────────────────────────────────
+definirPedidoDeLogin(pedirLogin); // antes de iniciarTarefas, que também entra no Firebase
 vigiarVersao({ podeRecarregar: () => vistaAtual === "inicio" && !folhaAberta() });
 iniciarTarefas();
 entrar().then(() => {

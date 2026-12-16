@@ -9,7 +9,7 @@ import { criarTime, atualizarTime, URL_APPS_SCRIPT } from "./dados.js";
 import { PAISES, slugify, resolvePais, codigoParaEmoji, nomeDoPais } from "./paises.js";
 import { LIMITE_DIVISAO, divisoesDe, contagem, proximaLetra, alocarDivisao } from "./divisoes.js";
 import { esc } from "../util.js";
-import { abrirFolha, fecharFolha, confirmar, avisar } from "../folha.js";
+import { abrirFolha, fecharFolha, confirmar, avisar, pedirTexto } from "../folha.js";
 
 const $f = (sel) => document.querySelector(`#folha ${sel}`);
 const times = () => estado.times || [];
@@ -194,11 +194,36 @@ async function rodarImport() {
 }
 
 // ── Apps Script ──
+// O endereço do Apps Script está no repositório público, então ele só aceita
+// pedidos com a chave (Propriedades do Script → CHAVE_PAINEL). O painel pede a
+// chave uma vez e guarda só neste aparelho; ela nunca vai pro código.
+const CHAVE_LOCAL = "chaveAppsScript";
+
+async function chaveDoAparelho() {
+  const salva = localStorage.getItem(CHAVE_LOCAL);
+  if (salva) return salva;
+  const nova = await pedirTexto({
+    titulo: "Chave do Apps Script",
+    texto: "É a mesma chave guardada no Apps Script (CHAVE_PAINEL). Fica salva só neste aparelho.",
+    rotulo: "Chave",
+    botao: "Usar",
+    tipo: "password",
+  });
+  if (nova) localStorage.setItem(CHAVE_LOCAL, nova);
+  return nova;
+}
+
 async function chamarAppsScript(acao, titulo) {
+  const chave = await chaveDoAparelho();
+  if (!chave) return;
   try {
-    const resp = await fetch(`${URL_APPS_SCRIPT}?${acao}`);
+    const resp = await fetch(`${URL_APPS_SCRIPT}?${acao}&chave=${encodeURIComponent(chave)}`);
     let texto = "Pedido enviado. Pode levar alguns segundos pra aparecer.";
     try { texto = (await resp.text()) || texto; } catch { /* mantém o texto padrão */ }
+    if (texto.trim() === "Chave inválida") {
+      localStorage.removeItem(CHAVE_LOCAL);
+      texto = "O Apps Script recusou a chave deste aparelho. Na próxima vez o painel pede de novo.";
+    }
     avisar({ titulo, texto });
   } catch (e) {
     console.error(titulo, e);
