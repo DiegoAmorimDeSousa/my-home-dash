@@ -1,6 +1,6 @@
 // Painel da casa (index.html): relógio, clima, navegação entre abas e a tela
 // de Início — tarefas de hoje (marcáveis), boss, gastos do mês e futebol.
-// Todas as abas (Tarefas, Casa, Finanças, Futebol) são nativas.
+// Todas as abas (Tarefas, Casa, Finanças, Futebol, Valorant) são nativas.
 import { db, entrar, definirPedidoDeLogin, collection, doc, query, where, onSnapshot, Timestamp } from "../shared/firebase.js";
 import {
   iniciarStore, onStoreChange, getOwners, exportState, processRollover, getBossState, todayStr,
@@ -18,6 +18,7 @@ import { financasVisivel } from "./financas/tela.js";
 import { receberItens as financasItens } from "./financas/contas.js";
 import { vigiarHistorico } from "./futebol/historico.js";
 import { futebolVisivel } from "./futebol/tela.js";
+import { valorantVisivel } from "./valorant/tela.js";
 import { integracoesVisivel } from "./integracoes/tela.js";
 import "./futebol/graficos.js";
 import "./futebol/matamata.js";
@@ -98,10 +99,11 @@ window.irPara = function (vista) {
   tarefasVisivel(vista === "tarefas");
   financasVisivel(vista === "financas");
   futebolVisivel(vista === "futebol");
+  valorantVisivel(vista === "valorant");
   integracoesVisivel(vista === "integracoes");
 };
 
-// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol, #integracoes) —
+// Abrir direto numa aba pelo # da URL (…/#tarefas, #casa, #financas, #futebol, #valorant, #integracoes) —
 // é o link das mensagens do Telegram. Só depois do login (as abas começam a ler
 // o banco ao abrir). Usado o #, ele sai da URL: tocar no link de novo volta a
 // funcionar e um recarregamento (ex.: versão nova) não reabre a aba.

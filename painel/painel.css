@@ -899,3 +899,43 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .cp-j1 { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-j2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 560px) { .cp-grupos { grid-template-columns: 1fr; } }
+
+/* ── VALORANT (reaproveita as peças do Futebol) ── */
+.vl-tabela { display: flex; flex-direction: column; }
+.vl-cab, .vl-linha { display: grid; grid-template-columns: 34px minmax(0, 1fr) 46px 40px 36px 36px 50px 54px 120px; align-items: center; gap: 4px; }
+.vl-ano-cab, .vl-ano-linha { display: grid; grid-template-columns: 34px minmax(0, 1fr) 70px 40px 64px 54px 54px; align-items: center; gap: 4px; }
+.vl-cab, .vl-ano-cab { padding: 0 6px 6px; color: var(--suave); font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--linha); }
+.vl-linha, .vl-ano-linha { min-height: 48px; padding: 0 6px; border-radius: 10px; font-size: 16px; border-bottom: 1px solid color-mix(in srgb, var(--linha) 45%, transparent); text-align: left; }
+.vl-linha:active, .vl-ano-linha:active { background: var(--bloco-alto); }
+.vl-logo { width: 26px; height: 26px; object-fit: contain; flex: none; }
+.vl-reg { font-size: 12px; color: var(--suave); flex: none; }
+.vl-pos { color: var(--diego); }
+.vl-neg { color: var(--perigo); }
+.vl-lado-dir { display: flex; flex-direction: column; gap: 14px; }
+.vl-jogos { display: flex; flex-direction: column; gap: 10px; }
+.vl-jogo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 6px; align-items: center; font-size: 14px; }
+.vl-quando { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--suave); text-transform: capitalize; }
+.vl-lado { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.vl-lado span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vl-jogo .vl-lado:last-child { justify-content: flex-end; flex-direction: row-reverse; }
+.vl-x { color: var(--suave); font-size: 12px; }
+.vl-nota { margin-top: 10px; font-size: 13px; color: var(--suave); }
+.vl-campeoes { display: flex; flex-direction: column; gap: 10px; }
+.vl-campeao { display: flex; align-items: center; gap: 10px; }
+.vl-campeao .vl-logo { width: 32px; height: 32px; }
+.vl-campeao div { display: flex; flex-direction: column; min-width: 0; }
+.vl-campeao span, .vl-campeao small { font-size: 13px; color: var(--suave); }
+.vl-temporada h3 { font-size: 16px; margin-bottom: 10px; }
+.vl-sub { margin-top: 16px; }
+.vl-camps { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.vl-camp { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bloco-alto); }
+.vl-camp div { display: flex; flex-direction: column; min-width: 0; }
+.vl-camp span { font-size: 13px; color: var(--suave); }
+.vl-camp em { font-style: normal; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.vl-camp.ouro em { color: var(--aviso); }
+.vl-camp.prata em { color: var(--dois); }
+@media (max-width: 560px) {
+  .vl-cab, .vl-linha { grid-template-columns: 26px minmax(0, 1fr) 36px 30px 44px 46px; gap: 2px; padding: 0 2px; }
+  .vl-ano-cab, .vl-ano-linha { grid-template-columns: 26px minmax(0, 1fr) 56px 32px 46px; gap: 2px; padding: 0 2px; }
+  .vl-reg { display: none; }
+}
