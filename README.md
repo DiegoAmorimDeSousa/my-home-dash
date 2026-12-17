@@ -141,6 +141,20 @@ A lista fica em `painel/integracoes/lista.js`; serviço novo ou token renovado
 A cada publicação, atualize `versao.json` e a constante `VERSAO` em `painel/atualizar.js` com o mesmo valor (data e hora). O painel aberto confere
 o arquivo a cada 10 minutos e recarrega quando estiver no Início sem nada aberto.
 
+## Caixa de entrada (gastos e tarefas pelo chat)
+
+Gastos e tarefas da casa mandados pelo chat entram por uma planilha privada,
+"my-home-dash · Caixa de entrada" (abas Gastos, Tarefas e Referência). O Claude
+escreve as linhas pelo Google Sheets; o `apps-script/caixa.gs`, no mesmo projeto
+do futebol, lê de 5 em 5 minutos as linhas com status vazio e grava em
+`transacoes` ou `itens` com o service account. Cada linha vira um documento de
+id fixo (`caixa-<id>`), então ler a mesma linha duas vezes não duplica nada.
+Linha com problema fica com status "erro" e o motivo; corrigir e apagar o
+status faz ela ser lida de novo.
+
+Instalação (uma vez): propriedade do script `CAIXA_PLANILHA_ID` com o id da
+planilha, arquivo `caixa.gs` colado no projeto, e ▶ `instalarCaixa()`.
+
 ## Segurança (login e chave)
 
 O repositório é público, então nada que está aqui é segredo. Por isso:
