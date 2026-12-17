@@ -42,7 +42,11 @@ test("método e dono usam as mesmas chaves do painel", () => {
   assert.equal(m("crédito"), "credito");
   assert.equal(m("cartão da mãe"), "cartao_mae");
   assert.equal(m("cartao_mae"), "cartao_mae");
-  assert.equal(m("Pix"), "Pix");
+  assert.equal(m("Pix"), "pix");
+  assert.equal(m("v.a"), "V.A");
+  assert.equal(m("V.A"), "V.A");
+  assert.equal(m("vale refeição"), "V.R");
+  assert.equal(m("Swile"), "Swile");
   assert.equal(m(""), "indefinido");
   assert.equal(dono("bia"), "Beatriz");
   assert.equal(dono("diego"), "Diego");

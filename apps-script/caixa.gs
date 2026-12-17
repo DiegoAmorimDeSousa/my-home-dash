@@ -65,14 +65,19 @@ function caixaLerValor(valor) {
   return Math.round(Number(s) * 100) / 100;
 }
 
-// Mesmas chaves que o painel usa (painel/financas/categorias.js).
+// Mesmas chaves que o painel usa (painel/financas/colar.js, ALIAS_METODO).
 function caixaLerMetodo(valor) {
   const n = caixaSemAcento(valor).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   if (!n) return "indefinido";
-  if (n === "debito") return "debito";
-  if (n === "credito") return "credito";
-  if (n === "cartao_mae" || n === "cartao_da_mae" || n === "mae") return "cartao_mae";
-  return String(valor).trim();
+  const apelidos = {
+    debito: "debito", deb: "debito",
+    credito: "credito", cred: "credito", cartao: "credito",
+    cartao_mae: "cartao_mae", cartao_da_mae: "cartao_mae", mae: "cartao_mae",
+    v_a: "V.A", va: "V.A", vale_alimentacao: "V.A",
+    v_r: "V.R", vr: "V.R", vale_refeicao: "V.R",
+    pix: "pix", dinheiro: "dinheiro",
+  };
+  return apelidos[n] || String(valor).trim();
 }
 
 function caixaLerDono(valor) {
