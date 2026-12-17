@@ -10,7 +10,7 @@ import { vigiarBoss } from "./tarefas/boss.js";
 import { vigiarVersao } from "./atualizar.js";
 import { corPara } from "./financas/categorias.js";
 import { resumoMes, ranking, chaveMes } from "./financas/logica.js";
-import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO, VENCIMENTOS } from "./config.js";
+import { LOCAL_CLIMA, VOLTAR_INICIO_MIN, FUTEBOL_RESUMO, VALORANT_RESUMO, VENCIMENTOS } from "./config.js";
 import { vencendo, textoVencimento } from "./vencimentos.js";
 import { iniciarCasa, casaVisivel } from "./casa/tela.js";
 import { iniciarTarefasAba, tarefasVisivel, marcarComPergunta, selosHtml } from "./tarefas/tela.js";
@@ -19,6 +19,8 @@ import { receberItens as financasItens } from "./financas/contas.js";
 import { vigiarHistorico } from "./futebol/historico.js";
 import { futebolVisivel } from "./futebol/tela.js";
 import { valorantVisivel } from "./valorant/tela.js";
+import { lerAba } from "./valorant/dados.js";
+import { timesDaClassificacao, ordenarValorant, proximosJogos, quandoJogo } from "./valorant/logica.js";
 import { integracoesVisivel } from "./integracoes/tela.js";
 import "./futebol/graficos.js";
 import "./futebol/matamata.js";
@@ -277,6 +279,25 @@ function ouvirFutebol() {
   });
 }
 
+// ── VALORANT NO INÍCIO: os primeiros da liga e o próximo jogo ──────────────
+async function atualizarValorantInicio() {
+  const el = $("valorant-inicio");
+  try {
+    const [classificacao, agenda] = await Promise.all([lerAba("Classificacao"), lerAba("ProximosJogos").catch(() => [])]);
+    const times = ordenarValorant(timesDaClassificacao(classificacao)).slice(0, VALORANT_RESUMO.quantos);
+    const prox = proximosJogos(agenda, new Date(), 1)[0];
+    el.innerHTML = `
+      <div class="titulo-bloco"><h2>Valorant · Geral</h2><span>pontos</span></div>
+      <div class="tabela">${times.map((t, i) => `
+        <div class="time"><span class="pos">${i + 1}</span>${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<span></span>"}<span>${esc(t.nome)}</span><b>${t.pontos}</b></div>`).join("")}
+      </div>
+      ${prox ? `<div class="valorant-prox">Próximo: <b>${esc(prox.a)} x ${esc(prox.b)}</b> · ${esc(quandoJogo(prox))}</div>` : ""}`;
+  } catch (e) {
+    console.error("Valorant:", e);
+    if (!el.querySelector(".tabela")) el.innerHTML = '<p class="erro">Não consegui ler a liga de Valorant.</p>';
+  }
+}
+
 // ── CASA NO INÍCIO: sobra do mês, cômodos e prioridades ────────────────────
 const URGENCIA_ROTULO = { urgente: "Urgente", logo: "Logo", quando_der: "Quando der" };
 let casaItens = null, casaErro = false, orcMes; // orcMes: undefined = carregando, null = mês sem orçamento
@@ -326,6 +347,8 @@ entrar().then(() => {
   let pararOrcamento = ouvirOrcamentoDoMes();
   ouvirGastosDoMes();
   ouvirFutebol();
+  atualizarValorantInicio();
+  setInterval(atualizarValorantInicio, 5 * 60 * 1000);
   vigiarHistorico(); // foto diária da tabela pros gráficos do Futebol
   abrirPeloHash();
   window.addEventListener("hashchange", abrirPeloHash);

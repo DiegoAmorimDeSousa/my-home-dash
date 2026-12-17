@@ -158,7 +158,10 @@ button.bloco:active { background: var(--bloco-alto); }
 
 /* Coluna da direita */
 .coluna-lado { display: grid; grid-template-rows: auto auto 1fr; gap: 14px; min-height: 0; }
-.lado-baixo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+.lado-baixo { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0; }
+.lado-baixo .comodos { grid-row: span 2; }
+.lado-baixo .futebol { padding: 12px 16px; }
+.lado-baixo .futebol .time { padding: 2px 0; }
 .lado-baixo .bloco { padding: 16px 16px; overflow: hidden; }
 .lado-baixo .titulo-bloco { flex-wrap: wrap; gap: 0 8px; }
 .lado-baixo .time { grid-template-columns: 16px 24px 1fr auto; gap: 8px; font-size: 15px; }
@@ -166,7 +169,7 @@ button.bloco:active { background: var(--bloco-alto); }
 .lado-baixo .comodo { flex-wrap: wrap; gap: 2px 8px; padding: 4px 0; }
 .lado-baixo .comodo-nome { flex-basis: 100%; }
 .lado-baixo .comodo .casa-selo { padding: 2px 8px; font-size: 12px; }
-@media (max-width: 900px) { .lado-baixo { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .lado-baixo { grid-template-columns: 1fr; grid-template-rows: none; } .lado-baixo .comodos { grid-row: auto; } }
 
 button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding: 14px 20px; }
 .boss-mini img { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; flex: none; }
@@ -187,6 +190,8 @@ button.boss-mini { flex-direction: row; align-items: center; gap: 16px; padding:
 .gastos-cat b { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .futebol { overflow: hidden; }
+.valorant-prox { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bloco-alto); font-size: 14px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.valorant-prox b { color: var(--texto); font-weight: 600; }
 .tabela { display: flex; flex-direction: column; gap: 4px; }
 .time { display: grid; grid-template-columns: 24px 28px 1fr auto; align-items: center; gap: 10px; font-size: 16px; padding: 4px 0; }
 .time .pos { color: var(--suave); font-variant-numeric: tabular-nums; text-align: right; }

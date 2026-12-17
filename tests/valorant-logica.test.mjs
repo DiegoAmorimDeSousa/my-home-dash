@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  quandoJogo,
   linhasDaGviz, timesDaClassificacao, ordenarValorant, daRegiao, destaquesValorant, lerData, lerHora,
   proximosJogos, anoPorTime, campanhas, campeoesDoAno, titulosDaLiga, normalizarRegiao,
 } from "../painel/valorant/logica.js";
@@ -80,4 +81,11 @@ test("titulosDaLiga agrupa por temporada, geral antes das regiões", () => {
 test("linhasDaGviz usa o texto formatado das datas", () => {
   const t = `x(${JSON.stringify({ table: { rows: [{ c: [{ v: "Date(2026,0,16)", f: "16/01/2026" }, { v: 0.684, f: "68,40%" }] }] } })});`;
   assert.deepEqual(linhasDaGviz(t), [["16/01/2026", 0.684]]);
+});
+
+test("quandoJogo diz hoje, amanhã ou a data", () => {
+  const hoje = new Date(2026, 11, 17, 15, 0);
+  assert.equal(quandoJogo({ data: new Date(2026, 11, 17), hora: "19:00" }, hoje), "hoje 19:00");
+  assert.equal(quandoJogo({ data: new Date(2026, 11, 18), hora: "05:00" }, hoje), "amanhã 05:00");
+  assert.equal(quandoJogo({ data: new Date(2027, 0, 11), hora: "" }, hoje), "11/01");
 });

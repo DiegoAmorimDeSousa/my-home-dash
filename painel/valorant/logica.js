@@ -149,3 +149,12 @@ export function titulosDaLiga(linhas) {
   lista.forEach((s) => s.campeoes.sort((a, b) => ordemLiga.indexOf(a.liga) - ordemLiga.indexOf(b.liga)));
   return lista.sort((a, b) => b.temporada.localeCompare(a.temporada, "pt-BR", { numeric: true }));
 }
+
+// "hoje 19:00", "amanhã 05:00" ou "11/01 10:00", para o destaque do Início.
+export function quandoJogo(jogo, hoje = new Date()) {
+  const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const diff = Math.round((jogo.data - dia) / 86400000);
+  const quando = diff === 0 ? "hoje" : diff === 1 ? "amanhã"
+    : `${String(jogo.data.getDate()).padStart(2, "0")}/${String(jogo.data.getMonth() + 1).padStart(2, "0")}`;
+  return jogo.hora ? `${quando} ${jogo.hora}` : quando;
+}

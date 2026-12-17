@@ -9,6 +9,7 @@ export const VOLTAR_INICIO_MIN = 3;
 
 // Divisão do futebol mostrada no Início.
 export const FUTEBOL_RESUMO = { pais: "Brasil", divisao: "A", quantos: 4 };
+export const VALORANT_RESUMO = { quantos: 4 }; // destaque do Valorant no Início
 
 // Coisas que vencem (tokens etc.): vêm da lista de Integrações — troque a data lá.
 import { INTEGRACOES, vencimentosDe } from "./integracoes/lista.js";
