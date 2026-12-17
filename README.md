@@ -31,7 +31,7 @@ shared/
   frame.js            comunicação módulo ↔ painel em iframe (só o Valorant usa)
   compacto.js         marca body.is-compact quando a URL tem ?compact=1 (cards antigos)
 modulos/
-  valorant/           tabela VCT (planilha Google) — fora do painel por enquanto
+  valorant/           tabela VCT antiga em iframe (a aba nativa é painel/valorant/)
 ```
 
 Todas as abas (Início, Tarefas, Casa, Finanças e Futebol) são desenhadas
