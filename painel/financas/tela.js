@@ -1,7 +1,7 @@
 // Aba Finanças (nativa): Visão (mês atual, comparação de 3 meses, onde
 // gastamos mais, movimentações) e Contas do mês, mais a folha de inserir gastos.
 import { ouvirTransacoes } from "./dados.js";
-import { comparacao, ranking, resumoMes, mesesComDados, chaveMes, nomeMes, rotuloMes } from "./logica.js";
+import { comparacao, ranking, gastoPorDia, resumoMes, mesesComDados, chaveMes, nomeMes, rotuloMes } from "./logica.js";
 import { corPara } from "./categorias.js";
 import { esc, brl } from "../util.js";
 import { estado } from "./estado.js";
@@ -16,6 +16,8 @@ let iniciado = false;
 let visivel = false;
 let subAba = "visao";
 let mesRanking = null; // null = mês atual
+let mesDia = null; // null = mês atual
+let diaEscolhido = null; // dia tocado no gráfico por dia
 
 let pendente = false; // um redesenho ficou pra quando o campo em foco for solto
 
@@ -110,12 +112,42 @@ function rankingHtml(lista, hoje) {
   </section>`;
 }
 
+function porDiaHtml(lista, hoje) {
+  const meses = mesesComDados(lista, hoje);
+  const mes = mesDia && meses.includes(mesDia) ? mesDia : chaveMes(hoje);
+  const r = gastoPorDia(lista, mes, hoje);
+  const max = r.maior?.valor || 1;
+  const escolhido = r.dias.find((d) => d.dia === diaEscolhido) || null;
+  const barras = r.dias.map((d) => {
+    const h = d.valor > 0 ? Math.max(3, (d.valor / max) * 100) : 0;
+    const cls = [d.dia === r.maior?.dia ? "maior" : "", d.dia === escolhido?.dia ? "escolhido" : ""].join(" ").trim();
+    return `<button class="fn-dia ${cls}" title="Dia ${d.dia}: ${brl(d.valor)}" aria-label="Dia ${d.dia}: ${brl(d.valor)}" onclick="financas.dia(${d.dia})">
+      <span class="fn-dia-barra" style="height:${h.toFixed(1)}%"></span>
+      <span class="fn-dia-num">${d.dia === 1 || d.dia % 5 === 0 ? d.dia : ""}</span>
+    </button>`;
+  }).join("");
+  const destaque = escolhido
+    ? `Dia ${escolhido.dia}: <b>${brl(escolhido.valor)}</b>`
+    : r.maior ? `Dia mais caro: <b>${r.maior.dia}</b>, com <b>${brl(r.maior.valor)}</b>` : "";
+  const corpo = r.total > 0
+    ? `<div class="fn-dias" style="grid-template-columns:repeat(${r.dias.length}, 1fr)">${barras}</div>
+      <div class="fn-dias-rodape"><span>${destaque}</span><span>Média por dia: <b>${brl(r.media)}</b></span></div>`
+    : `<p class="fn-vazio">Nenhum gasto em ${nomeMes(mes).toLowerCase()}.</p>`;
+  return `<section class="bloco fn-pordia">
+    <div class="titulo-bloco"><h2>Gasto por dia</h2>
+      <select class="fn-select" aria-label="Mês" onchange="financas.mesDia(this.value)">
+        ${meses.map((m) => `<option value="${m}" ${m === mes ? "selected" : ""}>${rotuloMes(m)}</option>`).join("")}
+      </select></div>
+    ${corpo}
+  </section>`;
+}
+
 function visaoHtml() {
   if (estado.erro) return '<div class="bloco"><p class="erro">Não consegui ler os gastos.</p></div>';
   if (!estado.transacoes) return '<div class="bloco"><p class="carregando">Carregando gastos…</p></div>';
   const hoje = new Date();
   const c = comparacao(estado.transacoes, hoje);
-  return topoHtml(c) + comparacaoHtml(c) + rankingHtml(estado.transacoes, hoje) + movimentacoesHtml();
+  return topoHtml(c) + comparacaoHtml(c) + porDiaHtml(estado.transacoes, hoje) + rankingHtml(estado.transacoes, hoje) + movimentacoesHtml();
 }
 
 export function render() {
@@ -147,6 +179,8 @@ export function render() {
 window.financas = Object.assign(window.financas || {}, {
   subAba(v) { subAba = v; render(); $("vista-financas")?.scrollTo?.(0, 0); },
   mesRanking(v) { mesRanking = v; render(); },
+  mesDia(v) { mesDia = v; diaEscolhido = null; render(); },
+  dia(n) { diaEscolhido = diaEscolhido === n ? null : n; render(); },
   inserir() { abrirInserir(); },
 });
 

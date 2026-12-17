@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  contaComoGasto, grupoDe, resumoMes, comparacao, ranking, mesesComDados, somarMes,
+  contaComoGasto, grupoDe, resumoMes, comparacao, ranking, mesesComDados, somarMes, gastoPorDia,
 } from "../painel/financas/logica.js";
 
 const t = (dia, valor, categoria, extra = {}) => ({ data: new Date(dia + "T12:00"), valor, categoria, metodo: "debito", descricao: "", ...extra });
@@ -167,4 +167,35 @@ test("filtrar por mês, categoria, método e quem", () => {
 
 test("filtrar com todos os meses e busca sem acento", () => {
   assert.deepEqual(ids(filtrar(movs, { ...filtroBase, mes: "todos", busca: "cafe" })), ["b", "c"]);
+});
+
+test("gastoPorDia soma por dia, ignora Fatura e para em hoje no mês atual", () => {
+  const lista = [
+    t("2026-12-01", 10.1, "Lanche"),
+    t("2026-12-01", 5.2, "Mercado"),
+    t("2026-12-03", 40, "Lazer"),
+    t("2026-12-03", 999, "Fatura"),
+    t("2026-12-20", 50, "Lanche"),
+    t("2026-11-30", 7, "Lanche"),
+  ];
+  const r = gastoPorDia(lista, "2026-12", new Date("2026-12-05T10:00"));
+  assert.equal(r.dias.length, 5);
+  assert.deepEqual(r.dias.map((d) => d.valor), [15.3, 0, 40, 0, 0]);
+  assert.equal(r.total, 55.3);
+  assert.equal(r.media, 11.06);
+  assert.deepEqual(r.maior, { dia: 3, valor: 40 });
+});
+
+test("gastoPorDia em mês passado mostra o mês inteiro", () => {
+  const r = gastoPorDia([t("2026-11-30", 7, "Lanche")], "2026-11", new Date("2026-12-05T10:00"));
+  assert.equal(r.dias.length, 30);
+  assert.equal(r.dias[29].valor, 7);
+  assert.equal(r.maior.dia, 30);
+});
+
+test("gastoPorDia sem gastos não tem maior dia", () => {
+  const r = gastoPorDia([], "2026-02", new Date("2026-12-05T10:00"));
+  assert.equal(r.dias.length, 28);
+  assert.equal(r.total, 0);
+  assert.equal(r.maior, null);
 });

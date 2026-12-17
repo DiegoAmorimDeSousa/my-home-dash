@@ -100,6 +100,23 @@ export function comparacao(transacoes, hoje) {
   return { meses, linhas };
 }
 
+// Gasto de cada dia de um mês (Fatura e Investimento ficam de fora).
+// No mês atual, para no dia de hoje.
+export function gastoPorDia(transacoes, chave, hoje = new Date()) {
+  const [a, m] = chave.split("-").map(Number);
+  const diasNoMes = new Date(a, m, 0).getDate();
+  const ultimo = chave === chaveMes(hoje) ? hoje.getDate() : diasNoMes;
+  const soma = new Array(ultimo).fill(0);
+  doMes(transacoes, chave).forEach((t) => {
+    const d = dataDe(t).getDate();
+    if (d <= ultimo) soma[d - 1] += valorDe(t);
+  });
+  const dias = soma.map((v, i) => ({ dia: i + 1, valor: r2(v) }));
+  const total = r2(soma.reduce((s, v) => s + v, 0));
+  const maior = dias.reduce((mx, d) => (d.valor > (mx?.valor ?? 0) ? d : mx), null);
+  return { dias, total, media: ultimo ? r2(total / ultimo) : 0, maior };
+}
+
 export function ranking(transacoes, chave) {
   const porCat = new Map();
   doMes(transacoes, chave).forEach((t) => {
