@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  contaComoGasto, grupoDe, resumoMes, comparacao, ranking, mesesComDados, somarMes, gastoPorDia,
+  contaComoGasto, grupoDe, resumoMes, comparacao, ranking, mesesComDados, somarMes, gastoPorDia, maioresCompras,
 } from "../painel/financas/logica.js";
 
 const t = (dia, valor, categoria, extra = {}) => ({ data: new Date(dia + "T12:00"), valor, categoria, metodo: "debito", descricao: "", ...extra });
@@ -198,4 +198,24 @@ test("gastoPorDia sem gastos não tem maior dia", () => {
   assert.equal(r.dias.length, 28);
   assert.equal(r.total, 0);
   assert.equal(r.maior, null);
+});
+
+test("maioresCompras traz as 3 maiores do mês, sem Contas nem Fatura", () => {
+  const lista = [
+    t("2026-12-01", 1500, "Contas", { descricao: "Aluguel" }),
+    t("2026-12-02", 999, "Fatura", { descricao: "Fatura" }),
+    t("2026-12-03", 134.9, "Outros", { descricao: "Planner" }),
+    t("2026-12-04", 188.19, "Mercado", { descricao: "Mercado" }),
+    t("2026-12-05", 19.9, "Lanche", { descricao: "Sorvete" }),
+    t("2026-12-06", 150, "Outros", { descricao: "Gasolina", dono: "Diego" }),
+    t("2026-11-30", 900, "Lazer", { descricao: "Mês passado" }),
+  ];
+  const r = maioresCompras(lista, "2026-12");
+  assert.deepEqual(r.map((c) => [c.descricao, c.valor]), [["Mercado", 188.19], ["Gasolina", 150], ["Planner", 134.9]]);
+  assert.equal(r[1].dono, "Diego");
+});
+
+test("maioresCompras com poucos gastos devolve só os que tem", () => {
+  assert.equal(maioresCompras([t("2026-12-03", 10, "Lanche")], "2026-12").length, 1);
+  assert.equal(maioresCompras([], "2026-12").length, 0);
 });

@@ -117,6 +117,17 @@ export function gastoPorDia(transacoes, chave, hoje = new Date()) {
   return { dias, total, media: ultimo ? r2(total / ultimo) : 0, maior };
 }
 
+// As maiores compras de um mês, uma a uma (Contas, Fatura e Investimento
+// ficam de fora: conta fixa não é compra).
+export function maioresCompras(transacoes, chave, n = 3) {
+  return doMes(transacoes, chave)
+    .filter((t) => semAcento(t.categoria || "") !== "contas")
+    .map((t) => ({ descricao: t.descricao || "", categoria: t.categoria || "Outros", valor: r2(valorDe(t)), data: dataDe(t), dono: t.dono || "" }))
+    .filter((c) => c.valor > 0)
+    .sort((a, b) => b.valor - a.valor || a.data - b.data)
+    .slice(0, n);
+}
+
 export function ranking(transacoes, chave) {
   const porCat = new Map();
   doMes(transacoes, chave).forEach((t) => {

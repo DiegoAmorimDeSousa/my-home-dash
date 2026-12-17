@@ -1,7 +1,7 @@
 // Aba Finanças (nativa): Visão (mês atual, comparação de 3 meses, onde
 // gastamos mais, movimentações) e Contas do mês, mais a folha de inserir gastos.
 import { ouvirTransacoes } from "./dados.js";
-import { comparacao, ranking, gastoPorDia, resumoMes, mesesComDados, chaveMes, nomeMes, rotuloMes } from "./logica.js";
+import { comparacao, ranking, gastoPorDia, maioresCompras, resumoMes, mesesComDados, chaveMes, nomeMes, rotuloMes } from "./logica.js";
 import { corPara } from "./categorias.js";
 import { esc, brl } from "../util.js";
 import { estado } from "./estado.js";
@@ -89,6 +89,22 @@ function comparacaoHtml(c) {
   </section>`;
 }
 
+const ddmm = (d) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+function top3Html(lista, mes) {
+  const top = maioresCompras(lista, mes);
+  if (!top.length) return "";
+  return `<div class="fn-top3">
+    <h3>Maiores compras</h3>
+    ${top.map((c, i) => `<div class="fn-top3-item">
+      <span class="fn-top3-pos">${i + 1}</span>
+      <span class="fn-top3-nome"><b>${esc(c.descricao || "(sem descrição)")}</b>
+        <small><i style="background:${corPara(c.categoria)}"></i>${esc(c.categoria)} · ${ddmm(c.data)}${c.dono ? ` · ${esc(c.dono)}` : ""}</small></span>
+      <b class="fn-top3-valor">${brl(c.valor)}</b>
+    </div>`).join("")}
+  </div>`;
+}
+
 function rankingHtml(lista, hoje) {
   const meses = mesesComDados(lista, hoje);
   const mes = mesRanking && meses.includes(mesRanking) ? mesRanking : chaveMes(hoje);
@@ -109,6 +125,7 @@ function rankingHtml(lista, hoje) {
       </select></div>
     ${corpo}
     ${itens.length ? `<div class="fn-cat-total">Total de ${nomeMes(mes).toLowerCase()}: <b>${brl(total)}</b></div>` : ""}
+    ${top3Html(lista, mes)}
   </section>`;
 }
 
